@@ -1,0 +1,15 @@
+._*
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.env
+.coverage
+*.db
+*.sqlite
+node_modules/
+.next/
+web/test-results/
+web/playwright-report/
+data/runtime/
+api/app/eval/eval_report.json

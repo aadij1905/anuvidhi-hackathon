@@ -1,0 +1,23 @@
+# VERIFY AGAINST OFFICIAL NOTIFICATIONS BEFORE DEMO
+eway:
+  inter_state_threshold: 50000          # Rule 138: consignment value above which an e-way bill is needed
+  intra_state_threshold:                # per-state overrides (state code -> INR); missing state = inter_state_threshold
+    "03": 100000                        # Punjab intra-state (editable)
+  km_per_day_regular: 200               # 1 day per 200 km or part thereof
+  km_per_day_odc: 20
+late_fee:
+  per_day_normal: 50                    # CGST 25 + SGST 25
+  per_day_nil: 20
+  cap_normal: 2000                      # configurable cap per return (small taxpayer slab)
+  cap_nil: 500
+interest:
+  rate_pct_pa: 18                       # simple interest on net cash tax paid late
+deadlines:
+  iff_day: 13                           # IFF for M1/M2, 13th of next month
+  gstr1_quarterly_day: 13               # GSTR-1 for the quarter, 13th of month after quarter
+  pmt06_day: 25                         # PMT-06 for M1/M2, 25th of next month
+  gstr3b_qrmp_day:                      # GSTR-3B (QRMP) day of month after quarter, by state group
+    default: 24
+    "22": ["22", "23", "24", "25", "26", "27", "29", "30", "31", "32", "33", "34", "35", "36", "37"]  # states filing on the 22nd; Punjab (03) files on the 24th
+  time_bar_years: 3                     # returns cannot be filed after 3 years from due date
+  ims_cutoff_day: 13                    # IMS actions must be taken before the 14th (2B generation)
