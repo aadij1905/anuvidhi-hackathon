@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app import config
 from app.db.models import Business, MessageLog
@@ -72,5 +72,7 @@ def samples():
 
 @router.get("/outbound")
 def outbound(since: int = 0, db=Depends(get_db)):
+    if since and since > (db.scalar(select(func.max(MessageLog.id))) or 0):
+        since = 0  # DB was reset under the client: resend everything (client sees ids restart and clears)
     rows = db.scalars(select(MessageLog).where(MessageLog.id > since).order_by(MessageLog.id)).all()
     return [r.to_dict() for r in rows]

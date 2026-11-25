@@ -214,7 +214,8 @@ def tds(business_id: int, period: str | None = None, db=Depends(get_db)):
 
 @app.get("/eval/report")
 def eval_report():
-    p = config.ROOT / "api" / "app" / "eval" / "eval_report.json"
+    from app.eval.run_eval import OUT as p
+
     if not p.exists():
         raise HTTPException(404, "Run `make eval` first")
     return json.loads(p.read_text())

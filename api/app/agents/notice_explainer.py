@@ -2,12 +2,13 @@
 fall back to "Check with your CA" when retrieval is weak."""
 import re
 from datetime import date
+from pathlib import Path
 
 from pydantic import BaseModel
 
 from app import cache, config, embeddings, llm
 
-KB_FILE = config.ROOT / "api" / "app" / "kb" / "cgst_summaries.md"
+KB_FILE = Path(__file__).resolve().parents[1] / "kb" / "cgst_summaries.md"
 MIN_SCORE = 0.12  # tuned for the hash embedder; sentence-transformers needs ~0.35
 TOP_K = 3
 FALLBACK = ("I can't answer this confidently from my sources. Please check with your CA.\n"

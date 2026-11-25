@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {"name": "api", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd api && DEMO_TODAY=2026-11-25 ENABLE_SCHEDULER=0 RUNTIME_DIR=/tmp/anuviddhi_runtime ~/.venvs/anuviddhi/bin/python -m uvicorn app.main:app --port 8000"], "port": 8000},
+    {"name": "web", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd web && npm run dev"], "port": 3000}
+  ]
+}

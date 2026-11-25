@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: anuviddhi
+      POSTGRES_PASSWORD: anuviddhi
+      POSTGRES_DB: anuviddhi
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U anuviddhi"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    env_file: [{path: .env, required: false}]
+    environment:
+      DATABASE_URL: postgresql+psycopg://anuviddhi:anuviddhi@postgres:5432/anuviddhi
+      DATA_DIR: /data
+      RUNTIME_DIR: /runtime
+      DEMO_TODAY: ${DEMO_TODAY:-2026-11-25}
+      CORS_ORIGINS: http://localhost:3000
+    volumes:
+      - ./data:/data
+      - ./api/app:/srv/app
+      - runtime:/runtime
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  web:
+    build:
+      context: ./web
+      args: {NEXT_PUBLIC_API_URL: "http://localhost:8000"}
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  runtime:

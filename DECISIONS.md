@@ -1,0 +1,45 @@
+# Decisions
+
+Each entry is a place where the spec was ambiguous or where the simplest working option was chosen.
+
+## Architecture
+- **No Redis / RQ worker.** Webhook and simulator messages are handled in FastAPI `BackgroundTasks` (the webhook still acks immediately), and the weekly digest runs on an in-process APScheduler (Mondays 09:00). Graph steps are serialized by one process-wide lock. *Add RQ/arq and per-thread locks when you run more than one API replica.*
+- **No Alembic.** `Base.metadata.create_all` plus `/demo/reset` (drop + reseed). Add Alembic once there is data worth migrating.
+- **SQLite fallback.** `DATABASE_URL` defaults to SQLite and the checkpointer to `SqliteSaver`, so `make install && make dev-api` works without Docker. Docker Compose uses Postgres 16 (pgvector image) and `PostgresSaver`.
+- **KB embeddings are stored as JSON with cosine similarity in Python, not as a pgvector column.** The KB has 12 chunks. Switch to a `vector` column and an ivfflat index past roughly 10k chunks.
+- **Default embedder is `hash`** (hashed bag of words + bigrams, 512 dims): deterministic, offline, no torch or model download. `EMBEDDINGS_PROVIDER=sentence-transformers` uses a small open model (`pip install 'api[local]'`). Retune `MIN_SCORE` in `notice_explainer.py` if you switch (about 0.35).
+- **shadcn/ui not installed via its CLI.** The handful of primitives used (Card, Button, Chip, KPI) are hand-written Tailwind in `web/components/ui.tsx`, in the same copy-paste spirit.
+- **One LangGraph graph** with a router fanning out to every flow. Thread ids: intake `"{business_id}:{message_id}"`; period jobs `"{business_id}:{period}:{job}:{ms}"`. A timestamp is added so a re-run never collides with a paused thread for the same period.
+- **Side effects never repeat on resume.** Every flow has an "ask" node (creates the approval and sends the question) followed by a separate `await_approval` node that only calls `interrupt()`. On resume LangGraph re-runs only `await_approval`.
+
+## Domain
+- **Period id** is `"<FY>-<yy>-Q<n>"`, e.g. `2026-27-Q3` = Oct–Dec 2026. `DEMO_TODAY=2026-11-25` pins the calendar so the seeded quarter is "current".
+- **One HSN line per invoice.** This matches the data model in the spec (`invoice.hsn`). Multi-line bills would need an `invoice_line` table.
+- **OBSOLETE_SLAB vs RATE_MISMATCH.** If the billed rate is an obsolete slab (12/28 on or after 22-Sep-2025), only `OBSOLETE_SLAB` is raised. Otherwise a different rate raises `RATE_MISMATCH`. Raising both for the same field just repeats the same question.
+- **"ITC at risk" means the supplier is late.** A purchase missing from 2B counts as at risk only after the supplier's GSTR-1/IFF date (13th of the following month) has passed. Before that it is `MISSING_IN_2B` with `itc_at_risk = 0` and `awaiting = true`, and no nudge is drafted. Without this, every bill logged during the demo would inflate the headline.
+- **Recon includes only VALIDATED/APPROVED purchases.** Bills still waiting on clarification (e.g. the invalid-GSTIN Bansal bill) are left out until resolved.
+- **Eligible ITC** in GSTR-3B counts only bills present in 2B (s.16(2)(aa), Rule 36(4)). For amount mismatches it uses the lower of books and 2B. Set-off is head-wise: IGST credit first, and CGST/SGST credits never cross.
+- **Supplier nudges and digests are templates, not LLM output.** They quote invoice numbers and amounts that must be exact, and the core rule limits LLMs to extract, classify and explain.
+- **Direction of a scanned bill is decided deterministically**: it is a sale if the seller GSTIN is ours (or the seller name fuzzy-matches ours), otherwise a purchase.
+- **Clarify order:** unknown party, then low-confidence field, then first BLOCK issue (`DUPLICATE_INVOICE` first, since discarding settles everything else). The message lists every BLOCK issue, so "invalid GSTIN + duplicate" shows both, but there is only one question with at most 3 buttons.
+- **"Keep as billed"** records an override for that issue code. The issue stays on the invoice, marked `overridden`, for the CA to see.
+- **Invalid GSTIN on a seeded bill** leaves it `NEEDS_CLARIFICATION` in the ledger. That is the red badge the CA sees.
+- **Sale numbering** for voice/text sales continues the `GHC/26-27/NNNN` series. The F4 demo bill uses 0175 so voice notes in the demo (0140+) never collide with it.
+- **E-way distance**: exact road km from `rules/data/pin_distances.csv`, else haversine × 1.25 between known PINs (an unknown PIN uses the nearest known PIN in the same sorting district).
+- **TDS mapping** (IT Act 2025 s.392–394) is a small config map, shown on the dashboard, with no filing. The section labels need verification against the Act.
+- **IMS push** is a second approval after nudges ("Accept 17 matched bills on IMS?"). Mismatches stay PENDING.
+- **GSTR-1/3B JSON** follows the public offline-tool field names (`b2b/inv/itms/itm_det`, `b2cs`, `hsn.data`, `doc_issue`, `sup_details.osup_det`, `itc_elg`) as closely as practical. It is not schema-validated against GSTN.
+
+## Offline mode, fixtures and honesty
+- **Cache key = task + media hash + input text** (transcript / message), not the instruction prompt, so recordings survive prompt edits. Delete `data/llm_cache.json` entries if you change the extraction schema.
+- **Fixture cache entries.** No API keys were available while building, so `data/seed/generate.py` writes "fixture" cache entries: ground-truth extractions keyed by each seeded file's hash, with realistic confidences, and low confidence plus alternatives on smudged totals. This lets the offline demo run before anyone has recorded online. `cache.put` never lets a fixture overwrite a `recorded` entry.
+- **The eval report flags fixtures.** With fixtures, extraction accuracy is 100% by construction. `/eval` shows a banner saying so and counts fixture vs recorded entries. The planted-failure suite and the ITC precision/recall do *not* depend on fixtures: they exercise the deterministic rules and the reconciler.
+- **Offline router**: if a free-text message misses the cache, intent falls back to keyword rules instead of failing. Offline intake of a file that was never recorded replies "offline mode, try a sample".
+- **Notice explainer offline**: if the LLM answer isn't cached, the reply is extractive, quoting only the retrieved chunks, with citations.
+- **Voice samples** are generated with macOS `say -v Lekha` (Hindi TTS). Elsewhere the generator writes tone placeholders, which a real ASR cannot transcribe.
+- **Claude calls** use `client.messages.parse(output_format=PydanticModel)` (structured outputs). Server-side refusal fallbacks are not enabled because they were not tested without a key. Add `betas=["server-side-fallback-2026-07-01"], fallbacks="default"` on the beta endpoint when going live.
+
+## Channels
+- **Simulator and WhatsApp share one contract** (`channels.handle_inbound`). Button ids encode the approval: `ap:<approval_id>:<choice>`. Replies go to the channel the owner last wrote from.
+- **Supplier nudges** are sent to the supplier's phone over WhatsApp when `WA_TOKEN` is set. Otherwise they are logged and shown in the simulator as dashed "Sent to supplier" bubbles. Business-initiated WhatsApp messages outside the 24-hour window need an approved template, which is not implemented.
+- **Webhook idempotency**: inbound `wa_message_id` is unique in `message_log`, and a repeat is dropped before any processing.
