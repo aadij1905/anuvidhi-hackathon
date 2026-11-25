@@ -13,3 +13,5 @@ web/test-results/
 web/playwright-report/
 data/runtime/
 api/app/eval/eval_report.json
+.claude/settings.local.json
+*.tsbuildinfo
