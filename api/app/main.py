@@ -1,0 +1,220 @@
+import json
+import os
+from contextlib import asynccontextmanager
+from datetime import date
+
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from sqlalchemy import select
+
+from app import config
+from app.agents import itc_reconciler, notice_explainer, tds_mapper
+from app.channels import simulator, whatsapp
+from app.db import repo
+from app.db.models import Approval, Business, EwayBill, Invoice, ReconResult, ReturnDraft
+from app.db.session import get_db, init_db
+from app.graph import build
+from app.rules import deadlines
+
+
+@asynccontextmanager
+async def lifespan(_):
+    init_db()
+    sched = None
+    if os.getenv("ENABLE_SCHEDULER", "1") == "1":
+        from apscheduler.schedulers.background import BackgroundScheduler
+
+        def weekly_digest():
+            from app.db.session import SessionLocal
+
+            with SessionLocal() as s:
+                for b in s.scalars(select(Business)):
+                    build.start_job(b.id, "RECON")
+
+        sched = BackgroundScheduler()
+        sched.add_job(weekly_digest, "cron", day_of_week="mon", hour=9, minute=0)
+        sched.start()
+    yield
+    if sched:
+        sched.shutdown(wait=False)
+
+
+app = FastAPI(title="Anuviddhi API", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+app.include_router(whatsapp.router)
+app.include_router(simulator.router)
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "demo_mode": config.DEMO_MODE, "today": config.today().isoformat()}
+
+
+@app.post("/demo/reset")
+def demo_reset():
+    from app.seed import reset
+
+    return reset()
+
+
+@app.get("/media/{path:path}")
+def media(path: str):
+    p = build.media_path(path)
+    if not p.is_file():
+        raise HTTPException(404)
+    return FileResponse(p)
+
+
+def _biz(db, business_id: int) -> Business:
+    b = db.get(Business, business_id)
+    if not b:
+        raise HTTPException(404, "business not found")
+    return b
+
+
+@app.get("/businesses")
+def businesses(db=Depends(get_db)):
+    return [b.to_dict() for b in db.scalars(select(Business))]
+
+
+@app.get("/businesses/{business_id}/ledger")
+def ledger(business_id: int, period: str | None = None, db=Depends(get_db)):
+    _biz(db, business_id)
+    period = period or deadlines.period_of(config.today())
+    return {"period": period, "invoices": repo.invoices(db, business_id, period=period)}
+
+
+@app.get("/businesses/{business_id}/dashboard")
+def dashboard(business_id: int, period: str | None = None, db=Depends(get_db)):
+    b = _biz(db, business_id)
+    period = period or deadlines.period_of(config.today())
+    t = build.tax_summary(business_id, period)
+    invs = repo.invoices(db, business_id, period=period)
+    return {"business": b.to_dict(), "period": period, "period_label": build.period_label(period), "today": config.today().isoformat(),
+            "invoices": len(invs), "needs_attention": sum(i["status"] in ("NEEDS_CLARIFICATION", "DRAFT") for i in invs),
+            "itc_available": t["itc"], "itc_at_risk": t["itc_at_risk"], "net_payable": t["net_payable"],
+            "output_tax": t["output_tax"], "sales": t["sales"], "next_due": t["next_due"], "next_due_date": t["next_due_date"],
+            "due_dates": {k: v.isoformat() for k, v in deadlines.due_dates(period, b.state_code).items()},
+            "pending_approvals": len(db.scalars(select(Approval).where(Approval.business_id == business_id,
+                                                                       Approval.status == "PENDING")).all())}
+
+
+@app.get("/invoices/{invoice_id}")
+def invoice(invoice_id: int, db=Depends(get_db)):
+    inv = db.get(Invoice, invoice_id)
+    if not inv:
+        raise HTTPException(404)
+    ewb = db.scalars(select(EwayBill).where(EwayBill.invoice_id == invoice_id)).first()
+    return {**inv.to_dict(), "eway_bill": ewb and ewb.to_dict()}
+
+
+@app.get("/approvals")
+def approvals(status: str | None = None, db=Depends(get_db)):
+    q = select(Approval).order_by(Approval.id.desc())
+    if status:
+        q = q.where(Approval.status == status)
+    return [a.to_dict() for a in db.scalars(q)]
+
+
+@app.get("/approvals/{approval_id}/trace")
+def approval_trace(approval_id: int, db=Depends(get_db)):
+    a = db.get(Approval, approval_id)
+    if not a:
+        raise HTTPException(404)
+    return build.trace(a.thread_id)
+
+
+class Decision(BaseModel):
+    decision: str  # APPROVE | REJECT
+    choice: str | None = None
+    decided_by: str = "ca:portal"
+
+
+@app.post("/approvals/{approval_id}/decide")
+def decide(approval_id: int, d: Decision):
+    if d.decision not in ("APPROVE", "REJECT"):
+        raise HTTPException(422, "decision must be APPROVE or REJECT")
+    return build.resume(approval_id, d.decision, d.choice, d.decided_by)
+
+
+@app.post("/recon/{business_id}/{period}/run")
+def recon_run(business_id: int, period: str):
+    t = build.start_job(business_id, "RECON", period)
+    return {**t, **recon_get(business_id, period)}
+
+
+@app.get("/recon/{business_id}/{period}")
+def recon_get(business_id: int, period: str):
+    from app.db.session import SessionLocal
+
+    with SessionLocal() as db:
+        rows = [r.to_dict() for r in db.scalars(select(ReconResult).where(ReconResult.business_id == business_id,
+                                                                          ReconResult.period == period))]
+    return {"period": period, "results": rows, "summary": itc_reconciler.summary(rows) if rows else None}
+
+
+@app.post("/returns/{business_id}/{period}/prepare")
+def returns_prepare(business_id: int, period: str):
+    t = build.start_job(business_id, "RETURNS", period)
+    return {**t, **returns_get(business_id, period)}
+
+
+@app.get("/returns/{business_id}/{period}")
+def returns_get(business_id: int, period: str):
+    from app.db.session import SessionLocal
+
+    with SessionLocal() as db:
+        rows = db.scalars(select(ReturnDraft).where(ReturnDraft.business_id == business_id, ReturnDraft.period == period)
+                          .order_by(ReturnDraft.id.desc())).all()
+        latest = {}
+        for r in rows:
+            latest.setdefault(r.type, r.to_dict())
+        pending = db.scalars(select(Approval).where(Approval.business_id == business_id, Approval.action_type == "RETURN_SUBMIT",
+                                                    Approval.status == "PENDING").order_by(Approval.id.desc())).first()
+    return {"period": period, "drafts": latest, "pending_approval": pending and pending.to_dict(),
+            "summary": pending.payload["summary"] if pending else None}
+
+
+class EwayReq(BaseModel):
+    vehicle_no: str
+    to_pin: str
+
+
+@app.post("/eway/{invoice_id}/draft")
+def eway_draft(invoice_id: int, req: EwayReq, db=Depends(get_db)):
+    inv = db.get(Invoice, invoice_id)
+    if not inv:
+        raise HTTPException(404)
+    return build.start_job(inv.business_id, "EWAY", eway={"invoice_id": invoice_id, "vehicle_no": req.vehicle_no.upper().replace(" ", ""),
+                                                          "to_pin": req.to_pin})
+
+
+@app.get("/eway")
+def eway_list(db=Depends(get_db)):
+    return [e.to_dict() for e in db.scalars(select(EwayBill).order_by(EwayBill.id.desc()))]
+
+
+class NoticeReq(BaseModel):
+    text: str
+    txn_date: date | None = None
+
+
+@app.post("/notices/explain")
+def notices_explain(req: NoticeReq):
+    return notice_explainer.explain(build.load_kb_chunks(), req.text, req.txn_date or config.today())
+
+
+@app.get("/tds/{business_id}")
+def tds(business_id: int, period: str | None = None, db=Depends(get_db)):
+    period = period or deadlines.period_of(config.today())
+    return tds_mapper.map_invoices(repo.invoices(db, business_id, "PURCHASE", repo.LIVE, period))
+
+
+@app.get("/eval/report")
+def eval_report():
+    p = config.ROOT / "api" / "app" / "eval" / "eval_report.json"
+    if not p.exists():
+        raise HTTPException(404, "Run `make eval` first")
+    return json.loads(p.read_text())

@@ -63,3 +63,10 @@ def ims_cutoff(year: int, month: int) -> date:
     """Last day to act on IMS for a tax month: before the 14th of the next month."""
     ny, nm = _next_month(year, month)
     return date(ny, nm, cfg()["ims_cutoff_day"])
+
+
+def supplier_filing_due(invoice_date) -> date:
+    """Last day a supplier can report this invoice (GSTR-1 / IFF) before the buyer should treat ITC as at risk."""
+    d = as_date(invoice_date)
+    ny, nm = _next_month(d.year, d.month)
+    return date(ny, nm, cfg()["iff_day"])

@@ -17,7 +17,7 @@ entries:
   - {hsn_prefix: "6910", rate: 18, effective_from: 2017-07-01, effective_to: null, desc: Sanitaryware, uqc: NOS, keywords: [wash basin, basin, commode, sanitary]}
   - {hsn_prefix: "8205", rate: 18, effective_from: 2017-07-01, effective_to: null, desc: Hand tools, uqc: NOS, keywords: [hammer, spanner, plier, tool]}
   - {hsn_prefix: "8544", rate: 18, effective_from: 2017-07-01, effective_to: null, desc: Electric wires and cables, uqc: MTR, keywords: [wire, cable]}
-  - {hsn_prefix: "7317", rate: 18, effective_from: 2017-07-01, effective_to: null, desc: Nails and screws, uqc: KGS, keywords: [nail, keel, screw]}
+  - {hsn_prefix: "7317", rate: 18, effective_from: 2017-07-01, effective_to: null, desc: Nails and screws, uqc: KGS, keywords: [nail, nails, wire nail, keel, screw]}
   - {hsn_prefix: "8481", rate: 18, effective_from: 2017-07-01, effective_to: null, desc: Taps and valves, uqc: NOS, keywords: [tap, valve, tonti]}
   - {hsn_prefix: "8301", rate: 18, effective_from: 2017-07-01, effective_to: null, desc: Locks, uqc: NOS, keywords: [lock, tala]}
   - {hsn_prefix: "4412", rate: 18, effective_from: 2017-07-01, effective_to: null, desc: Plywood, uqc: NOS, keywords: [plywood, ply]}

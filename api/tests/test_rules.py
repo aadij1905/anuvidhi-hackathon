@@ -172,6 +172,7 @@ def test_time_bar_and_ims():
     assert deadlines.time_barred("2023-10-20", "2026-11-25")
     assert not deadlines.time_barred("2024-02-29", "2027-02-28")
     assert deadlines.ims_cutoff(2026, 12) == date(2027, 1, 13)
+    assert deadlines.supplier_filing_due("2026-11-20") == date(2026, 12, 13)
 
 
 # ---------- orchestration ----------
