@@ -2,6 +2,7 @@
 the message quotes invoice numbers and amounts, and those must be exact."""
 from datetime import date
 
+from app import config
 from app.agents.itc_reconciler import inr
 
 
@@ -23,6 +24,6 @@ def drafts(results: list[dict], parties: dict[str, dict], business_name: str) ->
                 f"Hinglish: Aapke upar wale bill abhi hamare GSTR-2B mein nahi dikh rahe. Kripya GSTR-1/IFF mein "
                 f"upload kar dijiye taaki ITC mil sake. Dhanyavaad!")
         p = parties.get(name, {})
-        out.append({"party": name, "phone": p.get("phone"), "text": text,
+        out.append({"party": name, "phone": config.NUDGE_TEST_PHONE or p.get("phone"), "text": text,
                     "itc": round(sum(b["books_tax"] for b in bills), 2), "invoices": [b["invoice_no"] for b in bills]})
     return out

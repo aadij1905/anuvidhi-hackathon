@@ -23,3 +23,6 @@ Cloud API webhook verify, signature check, inbound text/media/button parsing, me
 
 ## M9: eval + web + e2e
 Eval harness and `/eval`, Next.js simulator and CA portal (dashboard, approvals with graph trace, reconciliation, returns, e-way, notices), Playwright test of the 7-step demo.
+
+## Go-live
+Recording mode now replaces fixtures with real model output and stores real latency. `.env` is loaded automatically. Real owner and supplier phones via `OWNER_PHONE` / `NUDGE_TEST_PHONE`, with unknown WhatsApp senders kept out of owner flows. ffmpeg voice-note conversion. Lyzr as an optional text-only provider. WhatsApp long-message split, approved-template supplier reminders, delivery errors shown in the simulator. `/setup/status` + `make doctor`, `make tunnel`. SETUP.md step-by-step guide. 8 new tests.

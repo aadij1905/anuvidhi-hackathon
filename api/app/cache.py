@@ -4,6 +4,7 @@ ground truth so the demo runs before anyone has recorded online)."""
 import hashlib
 import json
 import threading
+import time
 
 from app import config
 
@@ -39,23 +40,25 @@ def entry(k: str) -> dict | None:
     return _load().get(k)
 
 
-def put(k: str, value, task: str, source: str = "recorded") -> None:
+def put(k: str, value, task: str, source: str = "recorded", latency_ms: int | None = None) -> None:
     with _lock:
         d = _load()
         if source == "fixture" and d.get(k, {}).get("source") == "recorded":
             return  # never clobber a real recording with a fixture
-        d[k] = {"task": task, "source": source, "value": value}
+        d[k] = {"task": task, "source": source, "value": value, **({"latency_ms": latency_ms} if latency_ms else {})}
         config.CACHE_PATH.write_text(json.dumps(d, indent=1, sort_keys=True, ensure_ascii=False))
 
 
 def cached_call(task: str, fn, media: bytes | None = None, text: str | None = None):
-    """Replay if cached; otherwise call (online only) and record."""
+    """Offline: replay whatever is cached. Online: replay real recordings only; a fixture (ground truth written by
+    the seed generator) is replaced by a real call, so `make record` measures the model, not the answer key."""
     k = key(task, media, text)
-    hit = get(k)
-    if hit is not None:
-        return hit
+    e = entry(k)
+    if e is not None and (config.DEMO_MODE == "offline" or e["source"] == "recorded"):
+        return e["value"]
     if config.DEMO_MODE == "offline":
         raise OfflineMiss(f"offline cache miss for {task}")
+    t0 = time.time()
     value = fn()
-    put(k, value, task)
+    put(k, value, task, latency_ms=int((time.time() - t0) * 1000))  # replayed later as the real time-to-log
     return value

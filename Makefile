@@ -4,7 +4,7 @@ PY := $(VENV)/bin/python
 API ?= http://localhost:8000
 export DEMO_TODAY ?= 2026-11-25
 
-.PHONY: up down logs seed demo test test-e2e eval install dev-api dev-web gen-data record
+.PHONY: up down logs seed demo test test-e2e eval install dev-api dev-web gen-data record doctor tunnel
 
 up:            ## build + start postgres, api, web
 	docker compose up -d --build
@@ -45,3 +45,9 @@ gen-data:      ## regenerate synthetic bills, voice notes, 2B and fixture cache 
 
 record:        ## run the demo once ONLINE to record real LLM/ASR output into data/llm_cache.json
 	DEMO_MODE=online $(MAKE) eval
+
+doctor:        ## show which keys, phones and tools are configured (no secrets printed)
+	@curl -fsS $(API)/setup/status | python3 -m json.tool
+
+tunnel:        ## public HTTPS URL for the WhatsApp webhook (needs ngrok + `ngrok config add-authtoken ...`)
+	ngrok http 8000

@@ -4,6 +4,20 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load_dotenv(path: Path) -> None:
+    """Read KEY=value lines from the repo's .env; real environment variables win."""
+    if os.getenv("ANUVIDDHI_NO_DOTENV") or not path.is_file():
+        return
+    for line in path.read_text().splitlines():
+        line = line.split(" #")[0].strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv(ROOT / ".env")
 DATA_DIR = Path(os.getenv("DATA_DIR", ROOT / "data"))
 RUNTIME_DIR = Path(os.getenv("RUNTIME_DIR", DATA_DIR / "runtime"))
 MEDIA_DIR = RUNTIME_DIR / "media"
@@ -13,7 +27,12 @@ CACHE_PATH = Path(os.getenv("LLM_CACHE_PATH", DATA_DIR / "llm_cache.json"))
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{RUNTIME_DIR / 'anuviddhi.db'}")
 DEMO_MODE = os.getenv("DEMO_MODE", "offline")  # offline = replay cache only; online = call providers + record
 
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "anthropic")  # anthropic | gemini
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "anthropic")  # anthropic | gemini (bill photos/PDFs need vision)
+LLM_TEXT_PROVIDER = os.getenv("LLM_TEXT_PROVIDER", LLM_PROVIDER)  # anthropic | gemini | lyzr (text-only steps)
+LYZR_API_KEY = os.getenv("LYZR_API_KEY", "")
+LYZR_AGENT_ID = os.getenv("LYZR_AGENT_ID", "")
+LYZR_USER_ID = os.getenv("LYZR_USER_ID", "anuviddhi@demo")
+LYZR_URL = os.getenv("LYZR_URL", "https://agent-prod.studio.lyzr.ai/v3/inference/chat/")
 LLM_MODEL = os.getenv("LLM_MODEL", "claude-opus-5-5")
 LLM_FAST_MODEL = os.getenv("LLM_FAST_MODEL", "claude-haiku-5-5")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
@@ -30,6 +49,12 @@ WA_PHONE_NUMBER_ID = os.getenv("WA_PHONE_NUMBER_ID", "")
 WA_VERIFY_TOKEN = os.getenv("WA_VERIFY_TOKEN", "anuviddhi-verify")
 WA_APP_SECRET = os.getenv("WA_APP_SECRET", "")
 WA_GRAPH_URL = os.getenv("WA_GRAPH_URL", "https://graph.facebook.com/v21.0")
+WA_NUDGE_TEMPLATE = os.getenv("WA_NUDGE_TEMPLATE", "")  # approved template for supplier reminders (optional)
+WA_TEMPLATE_LANG = os.getenv("WA_TEMPLATE_LANG", "en")
+
+# Real phones for a live demo (E.164, with +). Seeded values are fake.
+OWNER_PHONE = os.getenv("OWNER_PHONE", "")  # the shop owner's WhatsApp number
+NUDGE_TEST_PHONE = os.getenv("NUDGE_TEST_PHONE", "")  # send every supplier reminder here (a teammate's phone)
 
 CONFIDENCE_THRESHOLD = 0.85
 CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")

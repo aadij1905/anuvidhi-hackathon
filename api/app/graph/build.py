@@ -216,9 +216,13 @@ def send_nudges(state: State) -> dict:
         return {**say(state, "👍 Okay, no reminders sent.\nHinglish: Theek hai, reminder nahi bheja."), "history": ["send_nudges"]}
     with SessionLocal() as s:
         nudges = s.get(Approval, d["approval_id"]).payload["nudges"]
+        biz_name = repo.business(s, state["business_id"])["name"]
     ids = []
     for n in nudges:
-        ids += say(state, n["text"], to=n["phone"], meta={"kind": "supplier_nudge", "party": n["party"]})["outbound_messages"]
+        tpl = config.WA_NUDGE_TEMPLATE and {"name": config.WA_NUDGE_TEMPLATE, "params": [
+            n["party"], biz_name, ", ".join(n["invoices"]), f"₹{inr(n['itc'])}"]}
+        ids += say(state, n["text"], to=n["phone"], meta={"kind": "supplier_nudge", "party": n["party"]},
+                   template=tpl or None)["outbound_messages"]
     names = ", ".join(n["party"] for n in nudges)
     total = sum(n["itc"] for n in nudges)
     out = say(state, f"📤 Reminders sent to {names} for ₹{inr(total)} ITC.\nHinglish: {len(nudges)} suppliers ko reminder chala gaya.")

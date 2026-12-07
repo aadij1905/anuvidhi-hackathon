@@ -74,16 +74,30 @@ async def inbound(request: Request, background: BackgroundTasks):
     return {"ok": True}
 
 
-def send(to: str, body: str, buttons: list[dict] | None = None) -> str:
-    """Interactive reply buttons: max 3, title <= 20 chars, body <= 1024 chars."""
-    if buttons:
-        payload = {"type": "interactive", "interactive": {
-            "type": "button", "body": {"text": body[:1024]},
-            "action": {"buttons": [{"type": "reply", "reply": {"id": b["id"][:256], "title": b["title"][:20]}}
-                                   for b in buttons[:3]]}}}
-    else:
-        payload = {"type": "text", "text": {"body": body[:4096]}}
+def _post(to: str, payload: dict) -> str:
     r = httpx.post(f"{config.WA_GRAPH_URL}/{config.WA_PHONE_NUMBER_ID}/messages", headers=_auth(), timeout=30,
                    json={"messaging_product": "whatsapp", "to": to.lstrip("+"), **payload})
-    r.raise_for_status()
+    if r.status_code >= 400:  # surface Meta's reason (e.g. 131047: outside the 24h window -> needs a template)
+        raise RuntimeError(f"WhatsApp {r.status_code}: {r.text[:300]}")
     return r.json()["messages"][0]["id"]
+
+
+def send(to: str, body: str, buttons: list[dict] | None = None) -> str:
+    """Interactive reply buttons: max 3, title <= 20 chars, body <= 1024 chars. A longer body goes out as a
+    plain text message first, then the buttons under a short prompt, so nothing is cut off."""
+    if not buttons:
+        return _post(to, {"type": "text", "text": {"body": body[:4096]}})
+    if len(body) > 1024:
+        _post(to, {"type": "text", "text": {"body": body[:4096]}})
+        body = "👇 Choose one / Ek chuniye"
+    return _post(to, {"type": "interactive", "interactive": {
+        "type": "button", "body": {"text": body},
+        "action": {"buttons": [{"type": "reply", "reply": {"id": b["id"][:256], "title": b["title"][:20]}}
+                               for b in buttons[:3]]}}})
+
+
+def send_template(to: str, name: str, params: list[str]) -> str:
+    """Business-initiated message (outside the 24h window) using a template approved in WhatsApp Manager."""
+    return _post(to, {"type": "template", "template": {
+        "name": name, "language": {"code": config.WA_TEMPLATE_LANG},
+        "components": [{"type": "body", "parameters": [{"type": "text", "text": p[:1000]} for p in params]}]}})

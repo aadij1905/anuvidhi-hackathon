@@ -52,6 +52,34 @@ def health():
     return {"ok": True, "demo_mode": config.DEMO_MODE, "today": config.today().isoformat()}
 
 
+@app.get("/setup/status")
+def setup_status():
+    """What is configured for a live end-to-end run (never returns secret values)."""
+    import shutil
+
+    c = config
+    vision = {"anthropic": bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN")),
+              "gemini": bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))}
+    text_ok = {**vision, "lyzr": bool(c.LYZR_API_KEY and c.LYZR_AGENT_ID)}
+    asr_ok = {"sarvam": bool(c.SARVAM_API_KEY), "whisper": bool(c.OPENAI_API_KEY), "local": True}
+    checks = {
+        "demo_mode": c.DEMO_MODE,
+        "vision_llm": {"provider": c.LLM_PROVIDER, "model": c.LLM_MODEL if c.LLM_PROVIDER == "anthropic" else c.GEMINI_MODEL,
+                       "ok": vision.get(c.LLM_PROVIDER, False)},
+        "text_llm": {"provider": c.LLM_TEXT_PROVIDER, "ok": text_ok.get(c.LLM_TEXT_PROVIDER, False)},
+        "asr": {"provider": c.ASR_PROVIDER, "ok": asr_ok.get(c.ASR_PROVIDER, False), "ffmpeg": bool(shutil.which("ffmpeg"))},
+        "whatsapp": {"ok": bool(c.WA_TOKEN and c.WA_PHONE_NUMBER_ID), "signature_check": bool(c.WA_APP_SECRET),
+                     "verify_token_set": c.WA_VERIFY_TOKEN != "anuviddhi-verify", "nudge_template": c.WA_NUDGE_TEMPLATE or None,
+                     "webhook_path": "/webhooks/whatsapp"},
+        "phones": {"owner": c.OWNER_PHONE or "(seeded fake number: set OWNER_PHONE)",
+                   "supplier_nudges_to": c.NUDGE_TEST_PHONE or "(seeded fake supplier numbers: set NUDGE_TEST_PHONE)"},
+    }
+    live = checks["vision_llm"]["ok"] and checks["text_llm"]["ok"] and checks["asr"]["ok"]
+    checks["ready"] = {"offline_demo": True, "online_ai": live, "live_whatsapp": live and checks["whatsapp"]["ok"]
+                       and bool(c.OWNER_PHONE) and c.DEMO_MODE == "online"}
+    return checks
+
+
 @app.post("/demo/reset")
 def demo_reset():
     from app.seed import reset

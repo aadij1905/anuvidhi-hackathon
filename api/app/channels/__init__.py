@@ -16,7 +16,9 @@ def owner_channel(s, business_id: int) -> str:
 
 
 def send(business_id: int, body: str, buttons: list[dict] | None = None, to: str | None = None,
-         meta: dict | None = None, channel: str | None = None) -> int:
+         meta: dict | None = None, channel: str | None = None, template: dict | None = None) -> int:
+    """template={"name", "params"}: on WhatsApp, deliver as that approved template (needed to message a supplier
+    who hasn't written to us in the last 24 hours); the log and simulator still show the full `body`."""
     with SessionLocal() as s:
         biz = s.get(Business, business_id)
         channel = channel or owner_channel(s, business_id)
@@ -26,7 +28,8 @@ def send(business_id: int, body: str, buttons: list[dict] | None = None, to: str
             from . import whatsapp
 
             try:
-                wa_id = whatsapp.send(to, body, buttons)
+                wa_id = whatsapp.send_template(to, template["name"], template["params"]) if template \
+                    else whatsapp.send(to, body, buttons)
             except Exception as e:  # delivery failure must not lose the log line
                 event("wa_send_failed", error=str(e))
                 meta = {**(meta or {}), "delivery_error": str(e)}
@@ -54,9 +57,17 @@ def handle_inbound(msg: dict) -> None:
     from app.graph import build
 
     with SessionLocal() as s:
-        biz = s.scalars(select(Business).where(Business.phone == msg.get("from"))).first() \
-            or s.scalars(select(Business).order_by(Business.id)).first()  # ponytail: single demo tenant fallback
-        if biz is None or not log_inbound(s, biz.id, msg):
+        biz = s.scalars(select(Business).where(Business.phone == msg.get("from"))).first()
+        if biz is None and msg["channel"] != "WHATSAPP":  # ponytail: simulator talks as the single demo tenant
+            biz = s.scalars(select(Business).order_by(Business.id)).first()
+        if biz is None:  # a supplier or stranger writing to the bot: acknowledge, never run owner flows
+            first = s.scalars(select(Business).order_by(Business.id)).first()
+            if first and log_inbound(s, None, msg):
+                send(first.id, "🙏 Thanks, message received. This number is the GST assistant for registered shop "
+                               "owners.\nHinglish: Dhanyavaad, aapka message mil gaya.", to=msg["from"], channel=msg["channel"],
+                     meta={"kind": "stranger_ack"})
+            return
+        if not log_inbound(s, biz.id, msg):
             return
         business_id = biz.id
     bid = msg.get("button_id") or ""

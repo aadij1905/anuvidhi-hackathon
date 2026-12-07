@@ -52,6 +52,7 @@ flowchart LR
 | Next.js simulator + CA portal | `web/` |
 
 ## Setup
+**Going live (API keys, recording real AI output, WhatsApp on your phone, Lyzr, demo-day checklist): see [SETUP.md](SETUP.md).** The short version is below.
 
 ### Docker (Postgres + API + web)
 ```bash
@@ -85,6 +86,11 @@ See `.env.example`. The main ones:
 | `EMBEDDINGS_PROVIDER` | `hash` | `hash` (offline) or `sentence-transformers` |
 | `WA_TOKEN`, `WA_PHONE_NUMBER_ID`, `WA_VERIFY_TOKEN`, `WA_APP_SECRET` | – | WhatsApp Cloud API; the simulator needs none |
 | `DATABASE_URL` | SQLite in `data/runtime` | Postgres in Docker |
+| `LLM_TEXT_PROVIDER` | same as `LLM_PROVIDER` | text-only steps; `lyzr` uses your Lyzr agent (`LYZR_API_KEY`, `LYZR_AGENT_ID`) |
+| `OWNER_PHONE`, `NUDGE_TEST_PHONE` | seeded fake numbers | your phone as the shop owner; where supplier reminders go |
+| `WA_NUDGE_TEMPLATE` | – | approved template for reminders outside WhatsApp's 24-hour window |
+
+`.env` is loaded automatically (Docker via `env_file`, local runs by `app/config.py`). `make doctor` shows what is configured without printing secrets.
 
 ## Demo script (5 minutes)
 All seven steps run in `/simulator` with `DEMO_MODE=offline` (the samples are in the right-hand panel). `web/e2e/demo.spec.ts` automates them.
@@ -106,11 +112,12 @@ Also try `/notices` (dated RAG with citations and a “check with your CA” fal
 - `web/e2e/demo.spec.ts`: Playwright, the same 7 steps in the real UI.
 
 ## Known limitations
-- **No real model output has been recorded yet.** The offline cache holds *fixture* extractions written from ground truth, so `/eval` extraction accuracy is 100% by construction and is flagged as such. Run `make record` with keys to get real numbers. The planted-failure catch rate and ITC precision/recall are real, because they test deterministic code.
+- **Until you run `make record`, the offline cache holds *fixture* extractions** written from ground truth, so `/eval` extraction accuracy is 100% by construction and is flagged as such. In online mode fixtures are ignored and real model output replaces them. The planted-failure catch rate and ITC precision/recall are real either way, because they test deterministic code.
+- Step 6 (smudged receipt) relies on the vision model *reporting* low confidence on the smudged total. Check the F5 row on `/eval` after recording.
 - Rates, thresholds, due dates, TDS sections and the KB summaries are best-effort and marked **VERIFY BEFORE DEMO**. Have a CA check `rates.yaml`, `thresholds.yaml`, `tds_mapper.py` and `kb/cgst_summaries.md`.
 - One HSN line per invoice. Multi-line bills need an `invoice_line` table.
 - Single tenant in practice. The simulator falls back to the first business, and one process-wide lock serializes graph steps.
-- WhatsApp: business-initiated supplier nudges outside the 24-hour window need approved templates (not implemented). Media types beyond image/PDF/audio are ignored.
+- WhatsApp: supplier reminders outside the 24-hour window need the approved template from SETUP.md Part 6. Media types beyond image/PDF/audio are ignored. Messages from unknown numbers get a polite acknowledgement and never run owner flows.
 - The GSTR JSON follows the public offline-tool shape but is not validated against GSTN's schema. Only MockPortal exists, with no GSP sandbox.
 - No auth on the CA portal or API, so this is a demo only.
 - Docker Compose and the Postgres checkpointer path were written but not run in the build environment (no Docker there). The SQLite path is what the test suite and Playwright exercised.

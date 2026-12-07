@@ -7,3 +7,4 @@ os.environ["DATABASE_URL"] = f"sqlite:///{os.environ['RUNTIME_DIR']}/test.db"
 os.environ["DEMO_MODE"] = "offline"
 os.environ["DEMO_TODAY"] = "2026-11-25"
 os.environ["ENABLE_SCHEDULER"] = "0"
+os.environ["ANUVIDDHI_NO_DOTENV"] = "1"  # tests never pick up real keys or phones from .env

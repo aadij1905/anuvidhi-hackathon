@@ -13,7 +13,7 @@ function Bubble({ m, owner, onTap, used }: { m: Msg; owner: string; onTap: (id: 
   if (isSystem) {
     return <div className="my-2 text-center"><span className="rounded-md bg-amber-50 px-2 py-1 text-[11px] text-amber-800">⚙️ {m.body}</span></div>;
   }
-  const toSupplier = m.direction === "OUT" && m.to_phone && m.to_phone !== owner;
+  const toSupplier = m.direction === "OUT" && (m.meta?.kind === "supplier_nudge" || m.meta?.kind === "stranger_ack");
   const mine = m.direction === "IN";
   const kind = m.meta?.type;
   return (
@@ -29,6 +29,7 @@ function Bubble({ m, owner, onTap, used }: { m: Msg; owner: string; onTap: (id: 
           <img src={mediaUrl(m.media_uri)} alt="bill" className="mb-1 max-h-56 rounded" />
         ))}
         {m.body && <div className="whitespace-pre-wrap break-words">{m.body.replace(/\*(.+?)\*/g, "$1")}</div>}
+        {m.meta?.delivery_error && <div className="mt-1 text-[11px] text-red-600">⚠️ WhatsApp delivery failed: {String(m.meta.delivery_error).slice(0, 160)}</div>}
         <div className="mt-1 text-right text-[10px] text-stone-400">{new Date(m.created_at + "Z").toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
         {m.buttons && m.buttons.length > 0 && (
           <div className="mt-2 flex flex-col gap-1 border-t border-stone-100 pt-2">

@@ -1,4 +1,6 @@
 """Speech-to-text for Hindi/Hinglish voice notes. Provider via ASR_PROVIDER; cached like LLM calls."""
+import shutil
+import subprocess
 import time
 
 import httpx
@@ -36,12 +38,25 @@ def _local(audio: bytes, filename: str) -> str:
         return " ".join(s.text for s in segments)
 
 
+def to_wav(audio: bytes, filename: str) -> tuple[bytes, str]:
+    """WhatsApp voice notes are OGG/Opus and browser recordings WebM; every ASR accepts 16 kHz mono WAV.
+    Needs ffmpeg on PATH (in the Docker image; `brew install ffmpeg` locally). Without it, send as is."""
+    if filename.lower().endswith(".wav") or not shutil.which("ffmpeg"):
+        return audio, filename
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-ac", "1", "-ar", "16000", "-f", "wav", "pipe:1"],
+                       input=audio, capture_output=True, timeout=60)
+    if r.returncode != 0:
+        event("ffmpeg_failed", error=r.stderr.decode()[:300])
+        return audio, filename
+    return r.stdout, filename.rsplit(".", 1)[0] + ".wav"
+
+
 def transcribe(audio: bytes, filename: str = "note.ogg") -> str:
     fn = {"sarvam": _sarvam, "whisper": _whisper, "local": _local}[config.ASR_PROVIDER]
 
     def call():
         t0 = time.time()
-        text = fn(audio, filename)
+        text = fn(*to_wav(audio, filename))
         event("asr_call", provider=config.ASR_PROVIDER, latency_ms=int((time.time() - t0) * 1000))
         return text
 

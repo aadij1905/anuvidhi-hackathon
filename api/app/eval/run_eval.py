@@ -8,6 +8,7 @@ the report says so. Record real numbers with DEMO_MODE=online (needs API keys).
 Run: python -m app.eval.run_eval
 """
 import json
+import mimetypes
 import time
 from datetime import date
 from pathlib import Path
@@ -23,6 +24,16 @@ TARGETS = {"printed": 0.95, "handwritten": 0.85, "voice": 0.90, "planted": 1.0, 
            "itc_recall": 0.98, "time_to_log_s": 15}
 EXACT = ("invoice_no", "invoice_date", "party_gstin", "hsn")
 AMOUNTS = ("taxable_value", "cgst", "sgst", "igst", "total")
+
+
+def mtype(path: str) -> str:
+    return mimetypes.guess_type(path)[0] or "image/jpeg"
+
+
+def recorded_seconds(*keys: str) -> float | None:
+    """Real provider latency stored when the call was recorded; None for fixtures (no model was called)."""
+    ms = [(cache.entry(k) or {}).get("latency_ms") for k in keys]
+    return sum(ms) / 1000 if ms and all(ms) else None
 
 
 def field_ok(f, got, want) -> bool:
@@ -54,12 +65,11 @@ def main() -> dict:
         src("extract_document", data)
         t0 = time.time()
         try:
-            got = intake.normalize(intake.extract_document(data, "application/pdf" if inv["file"].endswith(".pdf") else "image/png"),
-                                   biz, parties, [], today)
+            got = intake.normalize(intake.extract_document(data, mtype(inv["file"])), biz, parties, [], today)
         except cache.OfflineMiss:
             rows.append({"key": inv["key"], "error": "offline cache miss"})
             continue
-        times.append(time.time() - t0)
+        times.append(recorded_seconds(cache.key("extract_document", data)) or (time.time() - t0))
         bucket = "handwritten" if inv["style"] in ("handwritten", "smudged") else "printed"
         fields = {f: field_ok(f, got.get(f), inv.get(f)) for f in (*EXACT, *AMOUNTS, "rate", "party_name")}
         buckets[bucket][0] += sum(fields.values())
@@ -78,7 +88,9 @@ def main() -> dict:
         except cache.OfflineMiss:
             continue
         got = intake.normalize(ext, biz, parties, [], today)
-        times.append(time.time() - t0)
+        transcript = cache.get(cache.key("asr", audio))
+        times.append(recorded_seconds(cache.key("asr", audio), cache.key("extract_voice", None, transcript))
+                     or (time.time() - t0))
         v_ok += field_ok("party_name", got["party_name"], v["party_name"]) + field_ok("total", got["total"], v["total"])
         v_n += 2
 
@@ -107,7 +119,7 @@ def main() -> dict:
     planted = []
     for d in ds["demo"]:
         data = (config.DATA_DIR / d["file"]).read_bytes()
-        got = intake.normalize(intake.extract_document(data, "image/png"), biz, parties, existing, today)
+        got = intake.normalize(intake.extract_document(data, mtype(d["file"])), biz, parties, existing, today)
         codes = {i.code for i in run_all(got, biz["state_code"], existing)}
         _, q = validator.review(got, biz["state_code"], existing)
         if validator.low_confidence(got):

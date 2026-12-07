@@ -28,7 +28,7 @@ def reset() -> dict:
         s.flush()
         b = ds["business"]
         biz = Business(name=b["name"], gstin=b["gstin"], state_code=b["state_code"], filing_frequency=b["filing_frequency"],
-                       phone=b["phone"], ca_id=ca.id)
+                       phone=config.OWNER_PHONE or b["phone"], ca_id=ca.id)
         s.add(biz)
         s.flush()
         pid = {}

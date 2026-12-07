@@ -1,8 +1,11 @@
 """Provider-agnostic LLM wrapper. LLMs only extract, classify and explain; never do tax math here."""
 import base64
+import json
 import time
+import uuid
 from typing import TypeVar
 
+import httpx
 from pydantic import BaseModel
 
 from app import cache, config
@@ -39,17 +42,51 @@ def _gemini(schema, prompt, media, media_type, model):
     return resp.parsed, u.prompt_token_count, u.candidates_token_count
 
 
+def _json_object(text: str) -> str:
+    """Lyzr returns free text; take the outermost {...} (models sometimes wrap JSON in prose or fences)."""
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise ValueError("no JSON object in reply")
+    return text[start:end + 1]
+
+
+def _lyzr(schema, prompt, media, media_type, model):
+    """Lyzr Agent API: text in, text out. The JSON schema goes in the message and Pydantic validates the reply
+    (one retry with the validation error). The model itself is chosen on the agent in Lyzr Studio."""
+    if media:
+        raise ValueError("Lyzr agent API is text-only here; bill photos/PDFs use LLM_PROVIDER")
+    msg = (f"{prompt}\n\nReply with ONLY one JSON object, no prose and no code fences, valid against this JSON Schema:\n"
+           f"{json.dumps(schema.model_json_schema())}")
+    err = None
+    for _ in range(2):
+        r = httpx.post(config.LYZR_URL, timeout=90, headers={"x-api-key": config.LYZR_API_KEY},
+                       json={"user_id": config.LYZR_USER_ID, "agent_id": config.LYZR_AGENT_ID,
+                             "session_id": f"anuviddhi-{uuid.uuid4().hex}",
+                             "message": msg if err is None else f"{msg}\n\nYour last reply was invalid: {err}"})
+        r.raise_for_status()
+        try:
+            return schema.model_validate_json(_json_object(r.json()["response"])), None, None
+        except ValueError as e:  # pydantic.ValidationError is a ValueError
+            err = str(e)[:500]
+    raise RuntimeError(f"Lyzr reply did not match schema: {err}")
+
+
+PROVIDERS = {"anthropic": _anthropic, "gemini": _gemini, "lyzr": _lyzr}
+
+
 def structured(task: str, schema: type[T], prompt: str, media: bytes | None = None,
                media_type: str | None = None, fast: bool = False, key_text: str | None = None) -> T:
     """Strict JSON output validated by Pydantic. Cached by (task, media hash, key_text): key on the *input*
-    (bill bytes, transcript, message), not the instruction prompt, so recordings survive prompt edits."""
-    model = config.GEMINI_MODEL if config.LLM_PROVIDER == "gemini" else (config.LLM_FAST_MODEL if fast else config.LLM_MODEL)
+    (bill bytes, transcript, message), not the instruction prompt, so recordings survive prompt edits.
+    Bills (media) go to LLM_PROVIDER, which must do vision; text-only steps go to LLM_TEXT_PROVIDER."""
+    provider = config.LLM_PROVIDER if media else config.LLM_TEXT_PROVIDER
+    model = {"gemini": config.GEMINI_MODEL, "lyzr": f"lyzr:{config.LYZR_AGENT_ID}"}.get(
+        provider, config.LLM_FAST_MODEL if fast else config.LLM_MODEL)
 
     def call():
         t0 = time.time()
-        fn = _gemini if config.LLM_PROVIDER == "gemini" else _anthropic
-        parsed, tin, tout = fn(schema, prompt, media, media_type, model)
-        event("llm_call", task=task, model=model, latency_ms=int((time.time() - t0) * 1000),
+        parsed, tin, tout = PROVIDERS[provider](schema, prompt, media, media_type, model)
+        event("llm_call", task=task, provider=provider, model=model, latency_ms=int((time.time() - t0) * 1000),
               input_tokens=tin, output_tokens=tout)
         return parsed.model_dump()
 

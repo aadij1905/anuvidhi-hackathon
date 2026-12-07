@@ -37,9 +37,15 @@ Each entry is a place where the spec was ambiguous or where the simplest working
 - **Offline router**: if a free-text message misses the cache, intent falls back to keyword rules instead of failing. Offline intake of a file that was never recorded replies "offline mode, try a sample".
 - **Notice explainer offline**: if the LLM answer isn't cached, the reply is extractive, quoting only the retrieved chunks, with citations.
 - **Voice samples** are generated with macOS `say -v Lekha` (Hindi TTS). Elsewhere the generator writes tone placeholders, which a real ASR cannot transcribe.
+- **Recording mode ignores fixtures.** In `DEMO_MODE=online` a cached *fixture* is treated as a miss, so the real model is called and its answer (plus its latency) is stored as `recorded`. Offline mode replays either kind. The eval uses the stored latency for time-to-log, so replayed runs still report real model timings.
+- **`.env` is loaded by `config.py`** (no python-dotenv), and real environment variables win. Tests set `ANUVIDDHI_NO_DOTENV=1` so local keys and phones never leak into them.
+- **Lyzr is only the text provider** (`LLM_TEXT_PROVIDER=lyzr`): its agent API is documented as text in, text out, with no JSON-schema option. The schema goes in the message, the reply's outermost `{...}` is validated with Pydantic, and there is one retry with the validation error. Bills always go to `LLM_PROVIDER`.
 - **Claude calls** use `client.messages.parse(output_format=PydanticModel)` (structured outputs). Server-side refusal fallbacks are not enabled because they were not tested without a key. Add `betas=["server-side-fallback-2026-07-01"], fallbacks="default"` on the beta endpoint when going live.
 
 ## Channels
 - **Simulator and WhatsApp share one contract** (`channels.handle_inbound`). Button ids encode the approval: `ap:<approval_id>:<choice>`. Replies go to the channel the owner last wrote from.
-- **Supplier nudges** are sent to the supplier's phone over WhatsApp when `WA_TOKEN` is set. Otherwise they are logged and shown in the simulator as dashed "Sent to supplier" bubbles. Business-initiated WhatsApp messages outside the 24-hour window need an approved template, which is not implemented.
+- **Live phones.** `OWNER_PHONE` replaces the seeded owner number on reset. `NUDGE_TEST_PHONE` redirects every supplier reminder to one real phone (a teammate). On WhatsApp an unknown sender gets an acknowledgement and never reaches owner flows. The simulator still acts as the single demo tenant.
+- **Long WhatsApp questions** (> 1024 chars, the interactive body limit) go out as a text message followed by the buttons under a short prompt, instead of being cut off.
+- **Voice notes are converted to 16 kHz mono WAV with ffmpeg** before ASR (WhatsApp sends OGG/Opus, browsers WebM). The cache key stays the original bytes.
+- **Supplier nudges** are sent to the supplier's phone over WhatsApp when `WA_TOKEN` is set. Otherwise they are logged and shown in the simulator as dashed "Sent to supplier" bubbles. Outside the 24-hour window they need an approved template; set `WA_NUDGE_TEMPLATE` and the reminder goes out as that template with 4 parameters (supplier, business, invoices, GST).
 - **Webhook idempotency**: inbound `wa_message_id` is unique in `message_log`, and a repeat is dropped before any processing.
