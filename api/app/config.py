@@ -54,7 +54,7 @@ WA_TOKEN = os.getenv("WA_TOKEN", "")
 WA_PHONE_NUMBER_ID = os.getenv("WA_PHONE_NUMBER_ID", "")
 WA_VERIFY_TOKEN = os.getenv("WA_VERIFY_TOKEN", "anuviddhi-verify")
 WA_APP_SECRET = os.getenv("WA_APP_SECRET", "")
-WA_GRAPH_URL = os.getenv("WA_GRAPH_URL", "https://graph.facebook.com/v21.0")
+WA_GRAPH_URL = os.getenv("WA_GRAPH_URL", "https://graph.facebook.com/v25.0")
 WA_NUDGE_TEMPLATE = os.getenv("WA_NUDGE_TEMPLATE", "")  # approved template for supplier reminders (optional)
 WA_TEMPLATE_LANG = os.getenv("WA_TEMPLATE_LANG", "en")
 
