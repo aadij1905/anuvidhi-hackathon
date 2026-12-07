@@ -62,13 +62,13 @@ def main() -> dict:
     rows, times = [], []
     for inv in ds["invoices"]:
         data = (config.DATA_DIR / inv["file"]).read_bytes()
-        src("extract_document", data)
         t0 = time.time()
         try:
             got = intake.normalize(intake.extract_document(data, mtype(inv["file"])), biz, parties, [], today)
         except cache.OfflineMiss:
             rows.append({"key": inv["key"], "error": "offline cache miss"})
             continue
+        src("extract_document", data)
         times.append(recorded_seconds(cache.key("extract_document", data)) or (time.time() - t0))
         bucket = "handwritten" if inv["style"] in ("handwritten", "smudged") else "printed"
         fields = {f: field_ok(f, got.get(f), inv.get(f)) for f in (*EXACT, *AMOUNTS, "rate", "party_name")}
@@ -81,7 +81,6 @@ def main() -> dict:
     v_ok = v_n = 0
     for v in ds["voice"]:
         audio = (config.DATA_DIR / v["file"]).read_bytes()
-        src("asr", audio)
         t0 = time.time()
         try:
             _, ext = intake.extract_voice(audio, v["file"])
@@ -89,6 +88,8 @@ def main() -> dict:
             continue
         got = intake.normalize(ext, biz, parties, [], today)
         transcript = cache.get(cache.key("asr", audio))
+        src("asr", audio)
+        src("extract_voice", None, transcript)
         times.append(recorded_seconds(cache.key("asr", audio), cache.key("extract_voice", None, transcript))
                      or (time.time() - t0))
         v_ok += field_ok("party_name", got["party_name"], v["party_name"]) + field_ok("total", got["total"], v["total"])

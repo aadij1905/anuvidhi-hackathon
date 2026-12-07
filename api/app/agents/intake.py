@@ -3,11 +3,12 @@ normalisation (direction, party resolution, HSN, rate, amounts). The LLM never c
 import re
 from datetime import date
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from rapidfuzz import fuzz, process
 
-from app import asr, llm
-from app.rules import arithmetic, hsn_rates
+from app import asr, config, llm
+from app.rules import arithmetic, gstin, hsn_rates
+from app.obs import event
 from app.rules.pos import is_intra_invoice
 
 
@@ -17,20 +18,26 @@ class FieldConfidence(BaseModel):
     alternatives: list[str] = []
 
 
+TEXT_FIELDS = ("direction", "party_name", "seller_name", "seller_gstin", "buyer_name", "buyer_gstin", "invoice_no",
+               "invoice_date", "place_of_supply", "hsn", "description", "unit")
+
+
 class Extraction(BaseModel):
-    direction: str | None = None  # voice/text only: SALE | PURCHASE
-    party_name: str | None = None  # voice/text only: the other party as spoken
-    seller_name: str | None = None
-    seller_gstin: str | None = None
-    buyer_name: str | None = None
-    buyer_gstin: str | None = None
-    invoice_no: str | None = None
-    invoice_date: str | None = None  # YYYY-MM-DD
-    place_of_supply: str | None = None  # 2-digit state code
-    hsn: str | None = None
-    description: str | None = None
+    """Text fields use "" for "not on the bill" instead of null: Claude's structured output allows at most 16
+    nullable fields, and only the 9 amounts need null (0 is a real value for a tax). normalize() maps "" back to None."""
+    direction: str = ""  # voice/text only: SALE | PURCHASE
+    party_name: str = ""  # voice/text only: the other party as spoken
+    seller_name: str = ""
+    seller_gstin: str = ""
+    buyer_name: str = ""
+    buyer_gstin: str = ""
+    invoice_no: str = ""
+    invoice_date: str = ""  # YYYY-MM-DD
+    place_of_supply: str = ""  # 2-digit state code
+    hsn: str = ""
+    description: str = ""
     qty: float | None = None
-    unit: str | None = None
+    unit: str = ""
     unit_price: float | None = None
     taxable_value: float | None = None
     rate: float | None = None
@@ -41,12 +48,18 @@ class Extraction(BaseModel):
     total: float | None = None
     field_confidence: list[FieldConfidence] = []
 
+    @field_validator(*TEXT_FIELDS, mode="before")
+    @classmethod
+    def _none_is_empty(cls, v):  # older cache entries stored null for missing text
+        return "" if v is None else v
+
 
 DOC_PROMPT = """You are reading an Indian GST invoice/bill image or PDF (printed, thermal or handwritten).
-Copy values exactly as printed; do not calculate or correct anything. Use null for anything not visible.
+Copy values exactly as printed; do not calculate or correct anything. For anything not visible use "" for text
+fields and null for numbers.
 Dates as YYYY-MM-DD. GSTINs exactly as printed (15 chars). place_of_supply = 2-digit state code if printed.
 Amounts as plain numbers (no commas). rate = GST % printed (total of CGST+SGST, or IGST).
-For EVERY non-null field add a field_confidence entry (0..1) reflecting legibility. If a value is hard to read,
+For EVERY field you filled in, add a field_confidence entry (0..1) reflecting legibility. If a value is hard to read,
 give confidence < 0.85 and list up to 3 plausible readings in `alternatives` (most likely first)."""
 
 VOICE_PROMPT = """A hardware shop owner in Punjab dictated a sale or purchase in Hindi/Hinglish. Extract:
@@ -54,8 +67,8 @@ direction (SALE if he sent/sold goods: "bheja", "becha", "diya"; PURCHASE if he 
 party_name (as spoken, e.g. "Sharma ji"), description of goods, qty, unit (BAG/KGS/NOS/LTR/MTR/BOX), and
 total in rupees ("18 hazaar" = "atharah hazaar" = 18000, "ek lakh" = 100000; quantities may be words: "chaalis" = 40).
 Write party_name and description in English letters even if the transcript is in Devanagari.
-Do not compute tax. Null for anything not said.
-Add field_confidence (0..1) for every non-null field.
+Do not compute tax. For anything not said use "" for text and null for numbers.
+Add field_confidence (0..1) for every field you filled in.
 
 Transcript: {transcript}"""
 
@@ -89,7 +102,11 @@ def resolve_party(name: str | None, gstin: str | None, parties: list[dict]) -> t
     hits = [(parties[i], s) for _, s, i in hits if s >= 70]
     if hits and hits[0][1] >= 85 and (len(hits) == 1 or hits[0][1] - hits[1][1] >= 8):
         return hits[0][0], []
-    return None, [p for p, _ in hits]
+    first = q.split()[0].lower()  # "Kapoor Billdar" (ASR) -> the only party whose name starts with "Kapoor"
+    same_first = [p for p in parties if p["name"].split()[0].lower() == first]
+    if len(same_first) == 1:
+        return same_first[0], []
+    return None, same_first[:3] or [p for p, _ in hits]
 
 
 def next_sale_no(existing_nos: list[str], fy_label: str = "26-27") -> str:
@@ -99,7 +116,12 @@ def next_sale_no(existing_nos: list[str], fy_label: str = "26-27") -> str:
 
 def normalize(ext: Extraction, business: dict, parties: list[dict], existing: list[dict], today: date) -> dict:
     """Extraction -> canonical invoice dict. Deterministic."""
-    e = ext.model_dump()
+    e = {k: (None if v == "" else v) for k, v in ext.model_dump().items()}
+    for k in ("seller_gstin", "buyer_gstin"):  # deterministic O/0, I/1... repair, proven by the checksum
+        fixed = gstin.repair(e[k])
+        if e[k] and fixed and fixed != e[k]:
+            event("gstin_repaired", field=k, read=e[k], repaired=fixed)
+            e[k] = fixed
     if e["direction"]:
         direction, other_name, other_gstin = e["direction"], e["party_name"], None
     else:
@@ -122,9 +144,44 @@ def normalize(ext: Extraction, business: dict, parties: list[dict], existing: li
     inv["unit"] = inv["unit"] or (entry and entry["uqc"])
     inv["bill_states_taxes"] = any(e[k] for k in ("cgst", "sgst", "igst"))
     inv = refresh(inv, business, parties)
-    inv["field_confidence"] = {f.field: f.confidence for f in ext.field_confidence}
-    inv["alternatives"] = {f.field: f.alternatives for f in ext.field_confidence if f.alternatives}
+    known = {business["gstin"].upper(), *((p["gstin"] or "").upper() for p in parties)}
+    inv["field_confidence"], inv["alternatives"] = settle_confidence(ext, e, known)
     return inv
+
+
+NUMERIC = {"qty", "unit_price", "taxable_value", "rate", "cgst", "sgst", "igst", "cess", "total"}
+
+
+def _as_number(s: str) -> float | None:
+    try:
+        return float(s.replace(",", "").replace("₹", "").replace("/-", "").strip())
+    except ValueError:
+        return None
+
+
+def settle_confidence(ext: Extraction, e: dict, known_gstins: set[str]) -> tuple[dict, dict]:
+    """Deterministic second opinion on the model's per-field confidence, so the owner is only asked when there is
+    a real choice: a GSTIN that passes the checksum (or is ours / a known party's) is settled, only checksum-valid
+    GSTIN readings are offered, and a field whose readings are all the same value is settled."""
+    conf, alts = {}, {}
+    for fc in ext.field_confidence:
+        value, c = e.get(fc.field), fc.confidence
+        readings, seen = [], set()
+        for r in ([str(value)] if value not in (None, "") else []) + [a.strip() for a in fc.alternatives]:
+            k = _as_number(r) if fc.field in NUMERIC else r.upper()
+            if r and k is not None and k not in seen:
+                seen.add(k)
+                readings.append(r)
+        if fc.field.endswith("gstin"):
+            if value and (gstin.is_valid(value) or value.upper() in known_gstins):
+                c = max(c, 0.99)
+            readings = [r for r in readings if gstin.is_valid(r)]
+        if len(readings) <= 1:
+            c = max(c, config.CONFIDENCE_THRESHOLD)  # nothing to choose between
+        conf[fc.field] = c
+        if c < config.CONFIDENCE_THRESHOLD:
+            alts[fc.field] = readings
+    return conf, alts
 
 
 def refresh(inv: dict, business: dict, parties: list[dict]) -> dict:

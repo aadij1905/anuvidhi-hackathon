@@ -7,9 +7,22 @@ LABELS = {"total": "total amount", "invoice_no": "bill number", "invoice_date": 
           "party_gstin": "GSTIN", "rate": "GST rate", "qty": "quantity", "seller_gstin": "supplier GSTIN"}
 
 
+ASK_ORDER = ["total", "taxable_value", "igst", "cgst", "sgst", "rate", "invoice_no", "invoice_date", "seller_gstin",
+             "buyer_gstin", "qty"]  # money first: it is what the return is built from
+
+
 def low_confidence(inv: dict) -> list[str]:
-    return [f for f, c in (inv.get("field_confidence") or {}).items()
-            if c < config.CONFIDENCE_THRESHOLD and f not in inv.get("confirmed_fields", [])]
+    low = [f for f, c in (inv.get("field_confidence") or {}).items()
+           if c < config.CONFIDENCE_THRESHOLD and f not in inv.get("confirmed_fields", [])]
+    return sorted(low, key=lambda f: ASK_ORDER.index(f) if f in ASK_ORDER else len(ASK_ORDER))
+
+
+def _title(field: str, reading: str) -> str:
+    try:
+        n = float(reading.replace(",", "").replace("₹", ""))
+        return f"₹{n:,.2f}" if field in ("total", "taxable_value", "igst", "cgst", "sgst") else f"{n:g}"
+    except ValueError:
+        return reading[:20]
 
 
 def options_for(issue: Issue, inv: dict) -> list[dict]:
@@ -53,7 +66,7 @@ def review(inv: dict, business_state: str, existing: list[dict]) -> tuple[list[I
         f = low[0]
         alts = (inv.get("alternatives") or {}).get(f, [])[:3]
         label = LABELS.get(f, f)
-        opts = [{"id": f"SET:{a}", "title": f"₹{a}" if f in ("total", "taxable_value") else a[:20]} for a in alts]
+        opts = [{"id": f"SET:{a}", "title": _title(f, a)} for a in alts]
         if not opts:
             opts = [{"id": f"SET:{inv.get(f)}", "title": f"{inv.get(f)}"[:20]}]
         opts.append({"id": "DISCARD", "title": "Discard bill"})

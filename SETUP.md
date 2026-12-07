@@ -88,7 +88,13 @@ Open http://localhost:3000/simulator and click the samples on the right, in this
 3. Go to **Settings → API Keys → Create Key**, name it `anuviddhi`, and copy it. It starts with `sk-ant-` and is shown only once.
 4. In `.env`: `ANTHROPIC_API_KEY=sk-ant-...`
 
-The defaults are `LLM_MODEL=claude-opus-5-5` (most accurate on messy bills) and `LLM_FAST_MODEL=claude-haiku-5-5` (routing, notices). If reading a bill takes too long live, try `LLM_MODEL=claude-sonnet-5-5`, which is faster and cheaper. Re-run Part 4 after changing models.
+Models and cost:
+- **$5 of credit:** set `LLM_MODEL=claude-sonnet-5-5` (about 6 s and about 1–2¢ per bill at `LLM_EFFORT=low`).
+- **$10 or more:** `claude-opus-5-5` is the most accurate on messy bills.
+- `LLM_FAST_MODEL=claude-haiku-5-5` handles routing and notices.
+- `LLM_EFFORT` is `low` (default) or `medium`; use medium only if `/eval` shows misreads.
+
+Re-run Part 4 after changing models.
 
 ### 3b. Sarvam AI (required for voice): Hindi/Hinglish speech-to-text
 1. Go to https://dashboard.sarvam.ai and sign up. New accounts get free credit.

@@ -73,3 +73,19 @@ def test_party_resolution():
 def test_tds_mapping():
     rows = tds_mapper.map_invoices([{"direction": "PURCHASE", "party_name": "A", "description": "cement", "taxable_value": 10}])
     assert rows[0]["section"].startswith("393") and rows[0]["applicable"] is False
+
+
+def test_settle_confidence_on_real_smudged_output():
+    """Shape of Claude's actual reading of demo_f5_smudged.jpg: only the total is a real question."""
+    seller, ours = gstin.make("03", "BVHCA5741C"), gstin.make("03", "UDAPG5506H")
+    ext = intake.Extraction(seller_gstin=seller, buyer_gstin=ours, qty=50, total=4720, field_confidence=[
+        {"field": "seller_gstin", "confidence": 0.75, "alternatives": [seller, seller + " ", "0" + seller[1:]]},
+        {"field": "buyer_gstin", "confidence": 0.7, "alternatives": [ours, ours[:-1] + "N"]},
+        {"field": "qty", "confidence": 0.8, "alternatives": ["50"]},
+        {"field": "total", "confidence": 0.55, "alternatives": ["4720.00", "4120.00", "4730.00"]}])
+    conf, alts = intake.settle_confidence(ext, ext.model_dump(), {ours})
+    assert conf["seller_gstin"] >= 0.99 and conf["buyer_gstin"] >= 0.99 and conf["qty"] >= 0.85
+    assert alts == {"total": ["4720.0", "4120.00", "4730.00"]}
+    from app.agents import validator
+    assert validator.low_confidence({"field_confidence": {"qty": 0.5, "total": 0.5}}) == ["total", "qty"]
+    assert validator._title("total", "4720.0") == "₹4,720.00" and validator._title("invoice_no", "AHM/791") == "AHM/791"

@@ -35,6 +35,9 @@ LYZR_USER_ID = os.getenv("LYZR_USER_ID", "anuviddhi@demo")
 LYZR_URL = os.getenv("LYZR_URL", "https://agent-prod.studio.lyzr.ai/v3/inference/chat/")
 LLM_MODEL = os.getenv("LLM_MODEL", "claude-opus-5-5")
 LLM_FAST_MODEL = os.getenv("LLM_FAST_MODEL", "claude-haiku-5-5")
+LLM_EFFORT = os.getenv("LLM_EFFORT", "low")  # thinking depth for Claude calls: low | medium only (speed + cost)
+if LLM_EFFORT not in ("low", "medium"):
+    LLM_EFFORT = "medium"
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 ASR_PROVIDER = os.getenv("ASR_PROVIDER", "sarvam")  # sarvam | whisper | local

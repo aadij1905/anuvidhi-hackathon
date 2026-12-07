@@ -182,3 +182,15 @@ def test_run_all_collects_everything():
     assert {"INVALID_GSTIN", "OBSOLETE_SLAB", "POS_TAX_TYPE_MISMATCH", "DUPLICATE_INVOICE"} <= codes
     assert run_all(sale(party_gstin=None), BIZ) == []
     assert isinstance(Issue("X", "WARN", "f", "e", "h"), Issue)
+
+
+def test_gstin_repair_lookalikes():
+    good = gstin.make("04", "RXHCC3677O")  # 04RXHCC3677O1Z?: letter O is the PAN's last char (index 11)
+    assert gstin.repair(good) == good
+    assert gstin.repair(good[:11] + "0" + good[12:]) == good  # real P_10 misread: letter O read as zero
+    assert gstin.repair(good[:8] + "G" + good[9:]) == good  # digit 6 read as letter G
+    assert gstin.repair(" " + good.lower()) == good
+    assert gstin.repair(good[:13] + "2" + good[14]) == good  # 'Z' read as '2'
+    assert gstin.repair(good[:7] + "X" + good[8:]) is None  # X has no look-alike digit
+    assert gstin.repair(good[:14] + ("A" if good[14] != "A" else "B")) is None  # wrong check char isn't a look-alike
+    assert gstin.repair("short") is None and gstin.repair(None) is None
