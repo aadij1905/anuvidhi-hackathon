@@ -39,6 +39,9 @@ GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 ASR_PROVIDER = os.getenv("ASR_PROVIDER", "sarvam")  # sarvam | whisper | local
 SARVAM_API_KEY = os.getenv("SARVAM_API_KEY", "")
+SARVAM_MODEL = os.getenv("SARVAM_MODEL", "saaras:v4")
+SARVAM_MODE = os.getenv("SARVAM_MODE", "translit")  # romanised Hinglish: "Sharma ji ko chaalis bori cement bheja"
+SARVAM_LANGUAGE = os.getenv("SARVAM_LANGUAGE", "hi-IN")  # or "unknown" to auto-detect
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 
 EMBEDDINGS_PROVIDER = os.getenv("EMBEDDINGS_PROVIDER", "hash")  # hash | sentence-transformers

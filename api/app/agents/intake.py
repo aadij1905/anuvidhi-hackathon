@@ -52,7 +52,9 @@ give confidence < 0.85 and list up to 3 plausible readings in `alternatives` (mo
 VOICE_PROMPT = """A hardware shop owner in Punjab dictated a sale or purchase in Hindi/Hinglish. Extract:
 direction (SALE if he sent/sold goods: "bheja", "becha", "diya"; PURCHASE if he bought: "liya", "kharida", "aaya"),
 party_name (as spoken, e.g. "Sharma ji"), description of goods, qty, unit (BAG/KGS/NOS/LTR/MTR/BOX), and
-total in rupees ("18 hazaar" = 18000, "ek lakh" = 100000). Do not compute tax. Null for anything not said.
+total in rupees ("18 hazaar" = "atharah hazaar" = 18000, "ek lakh" = 100000; quantities may be words: "chaalis" = 40).
+Write party_name and description in English letters even if the transcript is in Devanagari.
+Do not compute tax. Null for anything not said.
 Add field_confidence (0..1) for every non-null field.
 
 Transcript: {transcript}"""

@@ -10,12 +10,11 @@ from app.obs import event
 
 
 def _sarvam(audio: bytes, filename: str) -> str:
-    r = httpx.post("https://api.sarvam.ai/speech-to-text", timeout=60,
-                   headers={"api-subscription-key": config.SARVAM_API_KEY},
-                   data={"model": "saarika:v2.5", "language_code": "hi-IN"},
-                   files={"file": (filename, audio)})
-    r.raise_for_status()
-    return r.json()["transcript"]
+    from sarvamai import SarvamAI
+
+    r = SarvamAI(api_subscription_key=config.SARVAM_API_KEY).speech_to_text.transcribe(
+        file=(filename, audio), model=config.SARVAM_MODEL, mode=config.SARVAM_MODE, language_code=config.SARVAM_LANGUAGE)
+    return r.transcript
 
 
 def _whisper(audio: bytes, filename: str) -> str:
@@ -56,7 +55,8 @@ def transcribe(audio: bytes, filename: str = "note.ogg") -> str:
 
     def call():
         t0 = time.time()
-        text = fn(*to_wav(audio, filename))
+        # Sarvam takes OGG/Opus and WebM directly (faster); Whisper/local get 16 kHz WAV
+        text = fn(audio, filename) if config.ASR_PROVIDER == "sarvam" else fn(*to_wav(audio, filename))
         event("asr_call", provider=config.ASR_PROVIDER, latency_ms=int((time.time() - t0) * 1000))
         return text
 

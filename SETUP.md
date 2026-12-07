@@ -94,8 +94,11 @@ The defaults are `LLM_MODEL=claude-opus-5-5` (most accurate on messy bills) and 
 1. Go to https://dashboard.sarvam.ai and sign up. New accounts get free credit.
 2. Open **API Keys**, create a key, and copy it.
 3. In `.env`: `SARVAM_API_KEY=...` and `ASR_PROVIDER=sarvam`
+4. Test it with one call: `cd api && ~/.venvs/anuviddhi/bin/python scripts/sarvam_first_call.py`. It transcribes the Sharma ji demo voice note.
 
-Keep voice notes short (under ~25 seconds). Sarvam's standard endpoint is meant for short clips.
+The app uses the `sarvamai` SDK with model `saaras:v4` and mode `translit`, which returns romanised Hinglish ("Sharma Ji ko chaalis bori cement bheja, atharah hazaar ka bill") so party names match the customer list. Change `SARVAM_MODEL` / `SARVAM_MODE` / `SARVAM_LANGUAGE` in `.env` if needed.
+
+Cost: new accounts get ₹100 free, and speech-to-text is ₹0.49 per minute, so a 6-second voice note costs about 5 paise. Keep voice notes under 30 seconds; Sarvam's standard endpoint is meant for short clips.
 
 **No Sarvam?** Either:
 - `ASR_PROVIDER=whisper` plus `OPENAI_API_KEY` (https://platform.openai.com, then API keys), or
