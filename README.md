@@ -92,11 +92,21 @@ See `.env.example`. The main ones:
 
 `.env` is loaded automatically (Docker via `env_file`, local runs by `app/config.py`). `make doctor` shows what is configured without printing secrets.
 
+## Accounts
+
+Open the web app and log in, or create an account. Demo business: **Gupta Hardware & Cement** / **gupta123**.
+Sign-up asks for the business name, password, the owner's WhatsApp number, business type (retail, wholesale,
+manufacturer, restaurant, services or other, plus a sub-type), GSTIN (the state comes from its first two digits),
+GST scheme, approximate turnover and, optionally, products with HSN, unit, price and opening stock.
+Every business has its own customers, suppliers, bills, approvals and stock. On WhatsApp all owners message one
+number and are told apart by the number they write from. `make seed` / "Reset demo data" removes accounts created
+since the last reset.
+
 ## Demo script (5 minutes)
 All seven steps run in `/simulator` with `DEMO_MODE=offline` (the samples are in the right-hand panel). `web/e2e/demo.spec.ts` automates them.
 
 1. **Voice note**: “Sharma ji ko 40 bori cement bheja, 18 hazaar ka bill”. The reply is a confirmation card: Sharma Traders (fuzzy-matched), HSN 2523 @ 18%, taxable back-calculated from ₹18,000.
-2. **12% bill dated after 22 Sep 2025** (fly-ash bricks): `OBSOLETE_SLAB`, then the owner taps **Fix to 5%** and IGST is recomputed.
+2. **Cement billed at 28% after GST 2.0**: `RATE_MISMATCH` citing 9/2025-CT(Rate) Sch II S.No. 9 (cement is 18%), then the owner taps **Fix to 18%** and the tax is recomputed.
 3. **Invalid GSTIN + duplicate number** (Bansal Pipes `BPF/2026/118`): both are listed in one message, and the owner taps **Discard duplicate**.
 4. **Inter-state sale billed CGST+SGST** (Haryana customer): `POS_TAX_TYPE_MISMATCH`, then **Change to IGST**. It is over ₹50,000, so the card offers **Draft e-way bill**. Send `PB10AB1234 132103` and tap **Generate**.
 5. **Weekly IMS digest**: “₹6,840 ITC at risk from 2 suppliers”, computed from the books vs 2B. The owner taps **Send reminders**, the graph resumes, and the reminders appear as dashed “Sent to supplier” bubbles. The graph then pauses again for **Accept on IMS**. `/approvals` shows the trace paused at `await_approval`.
@@ -116,7 +126,10 @@ Also try `/notices` (dated RAG with citations and a “check with your CA” fal
 - Step 6 (smudged receipt) relies on the vision model *reporting* low confidence on the smudged total. Check the F5 row on `/eval` after recording.
 - Rates, thresholds, due dates, TDS sections and the KB summaries are best-effort and marked **VERIFY BEFORE DEMO**. Have a CA check `rates.yaml`, `thresholds.yaml`, `tds_mapper.py` and `kb/cgst_summaries.md`.
 - One HSN line per invoice. Multi-line bills need an `invoice_line` table.
-- Single tenant in practice. The simulator falls back to the first business, and one process-wide lock serializes graph steps.
+- Demo login only: store name + password (scrypt-hashed), and the web keeps the business id in the browser. The API routes are not locked to a session, so don't expose it publicly. One process-wide lock serializes graph steps.
+- Stock is counted in each product's own unit; a bill in a different unit moves the number as-is.
+- GST rates cover **goods** from 22-09-2025 onwards, built from the official notifications in `data/legal/` (9/2025, 10/2025, 14/2025-CT(Rate) and amendments to 03/2026). Services rates, older bills and special concessional notifications are not loaded; those bills say "rate not checked".
+- Composition dealers: bills of supply, no tax on sales, eligibility at sign-up. Their returns (not GSTR-1/3B) are not prepared yet.
 - WhatsApp: supplier reminders outside the 24-hour window need the approved template from SETUP.md Part 6. Media types beyond image/PDF/audio are ignored. Messages from unknown numbers get a polite acknowledgement and never run owner flows.
 - The GSTR JSON follows the public offline-tool shape but is not validated against GSTN's schema. Only MockPortal exists, with no GSP sandbox.
 - No auth on the CA portal or API, so this is a demo only.

@@ -24,12 +24,15 @@ def send(business_id: int, body: str, buttons: list[dict] | None = None, to: str
         channel = channel or owner_channel(s, business_id)
         to = to or biz.phone
         wa_id = None
-        if channel == "WHATSAPP" and config.WA_TOKEN:
-            from . import whatsapp
+        if channel == "WHATSAPP" and (config.WA_TOKEN or config.TWILIO_ACCOUNT_SID):
+            from . import twilio, whatsapp
 
             try:
-                wa_id = whatsapp.send_template(to, template["name"], template["params"]) if template \
-                    else whatsapp.send(to, body, buttons)
+                if twilio.enabled():  # Twilio sandbox wins when configured (no Meta verification needed)
+                    wa_id = twilio.send(to, body, buttons)
+                else:
+                    wa_id = whatsapp.send_template(to, template["name"], template["params"]) if template \
+                        else whatsapp.send(to, body, buttons)
             except Exception as e:  # delivery failure must not lose the log line
                 event("wa_send_failed", error=str(e))
                 meta = {**(meta or {}), "delivery_error": str(e)}

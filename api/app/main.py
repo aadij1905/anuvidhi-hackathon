@@ -9,9 +9,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from app import config
+from app import accounts, config
 from app.agents import itc_reconciler, notice_explainer, tds_mapper
-from app.channels import simulator, whatsapp
+from app.channels import simulator, twilio, whatsapp
 from app.db import repo
 from app.db.models import Approval, Business, EwayBill, Invoice, ReconResult, ReturnDraft
 from app.db.session import get_db, init_db
@@ -44,7 +44,9 @@ async def lifespan(_):
 app = FastAPI(title="Anuviddhi API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.include_router(whatsapp.router)
+app.include_router(twilio.router)
 app.include_router(simulator.router)
+app.include_router(accounts.router)
 
 
 @app.get("/health")
@@ -139,8 +141,10 @@ def invoice(invoice_id: int, db=Depends(get_db)):
 
 
 @app.get("/approvals")
-def approvals(status: str | None = None, db=Depends(get_db)):
+def approvals(status: str | None = None, business_id: int | None = None, db=Depends(get_db)):
     q = select(Approval).order_by(Approval.id.desc())
+    if business_id:
+        q = q.where(Approval.business_id == business_id)
     if status:
         q = q.where(Approval.status == status)
     return [a.to_dict() for a in db.scalars(q)]
@@ -220,8 +224,11 @@ def eway_draft(invoice_id: int, req: EwayReq, db=Depends(get_db)):
 
 
 @app.get("/eway")
-def eway_list(db=Depends(get_db)):
-    return [e.to_dict() for e in db.scalars(select(EwayBill).order_by(EwayBill.id.desc()))]
+def eway_list(business_id: int | None = None, db=Depends(get_db)):
+    q = select(EwayBill).order_by(EwayBill.id.desc())
+    if business_id:
+        q = q.join(Invoice, Invoice.id == EwayBill.invoice_id).where(Invoice.business_id == business_id)
+    return [e.to_dict() for e in db.scalars(q)]
 
 
 class NoticeReq(BaseModel):

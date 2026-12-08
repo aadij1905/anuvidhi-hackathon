@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { BIZ, decide, get, inr, post } from "@/lib/api";
+import { bizId, decide, get, inr, post } from "@/lib/api";
 import { Button, Card, ErrorNote, JsonView, Kpi, useData } from "@/components/ui";
 
 const download = (name: string, value: unknown) => {
@@ -11,12 +11,12 @@ const download = (name: string, value: unknown) => {
 };
 
 export default function Returns() {
-  const { data: dash } = useData(() => get(`/businesses/${BIZ}/dashboard`), []);
+  const { data: dash } = useData(() => get(`/businesses/${bizId()}/dashboard`), []);
   const period = dash?.period;
-  const { data, error, reload } = useData(() => (period ? get(`/returns/${BIZ}/${period}`) : Promise.resolve(null)), [period]);
+  const { data, error, reload } = useData(() => (period ? get(`/returns/${bizId()}/${period}`) : Promise.resolve(null)), [period]);
   const [tab, setTab] = useState<"GSTR1" | "GSTR3B">("GSTR3B");
   const [busy, setBusy] = useState(false);
-  const prepare = async () => { setBusy(true); try { await post(`/returns/${BIZ}/${period}/prepare`); } finally { setBusy(false); reload(); } };
+  const prepare = async () => { setBusy(true); try { await post(`/returns/${bizId()}/${period}/prepare`); } finally { setBusy(false); reload(); } };
   const submit = async (d: "APPROVE" | "REJECT") => { setBusy(true); try { await decide(data.pending_approval.id, d, d === "APPROVE" ? "SUBMIT" : "REJECT"); } finally { setBusy(false); reload(); } };
 
   const g3 = data?.drafts?.GSTR3B;

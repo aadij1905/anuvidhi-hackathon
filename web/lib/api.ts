@@ -1,5 +1,16 @@
 export const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-export const BIZ = 1;
+
+/** Logged-in business, kept in this browser (demo login: store name + password). */
+export type Session = { id: number; name: string; phone: string; gstin: string; state_code: string;
+  business_type?: string | null; sub_type?: string | null; scheme?: string };
+const KEY = "anuviddhi.session";
+export const getSession = (): Session | null => {
+  try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; }
+};
+export const setSession = (s: Session | null) => {
+  try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch { /* private mode */ }
+};
+export const bizId = () => getSession()?.id ?? 1;
 
 export async function get<T = any>(path: string): Promise<T> {
   const r = await fetch(API + path, { cache: "no-store" });

@@ -1,0 +1,25 @@
+# Composition levy. Every value is copied from the official text in data/legal/ (see "source").
+turnover_limit:
+  value: 15000000
+  source: "14/2019-Central Tax: aggregate turnover in the preceding financial year did not exceed one crore and fifty lakh rupees"
+turnover_limit_special_states:
+  value: 7500000
+  states: [Arunachal Pradesh, Manipur, Meghalaya, Mizoram, Nagaland, Sikkim, Tripura, Uttarakhand]
+  source: "14/2019-Central Tax, first proviso: seventy-five lakh rupees in the case of ... the following States"
+services_turnover_limit:
+  value: 5000000
+  source: "CGST Act section 10(2A): aggregate turnover in the preceding financial year did not exceed fifty lakh rupees"
+excluded_manufactured_goods:  # 14/2019-CT second proviso Table, as amended by 43/2019, 04/2022, 16/2022
+  - {code: "21050000", desc: "Ice cream and other edible ice", source: "14/2019-CT S.No. 1"}
+  - {code: "21069020", desc: "Pan masala", source: "14/2019-CT S.No. 2"}
+  - {code: "22021010", desc: "Aerated Water", source: "43/2019-CT (S.No. 2A)"}
+  - {code: "24", desc: "Tobacco and manufactured tobacco substitutes", source: "14/2019-CT S.No. 3"}
+  - {code: "6815", desc: "Fly ash bricks; Fly ash aggregates; Fly ash blocks", source: "04/2022-CT, 16/2022-CT (S.No. 4)"}
+  - {code: "69010010", desc: "Bricks of fossil meals or similar siliceous earths", source: "04/2022-CT (S.No. 5)"}
+  - {code: "69041000", desc: "Building bricks", source: "04/2022-CT (S.No. 6)"}
+  - {code: "69051000", desc: "Earthen or roofing tiles", source: "04/2022-CT (S.No. 7)"}
+rule7_central_tax:  # CGST Rules rule 7 Table (central tax share; the State share is under the State GST Act)
+  manufacturer: {pct: 0.5, source: "Rule 7 S.No. 1: half per cent. of the turnover in the State"}
+  restaurant: {pct: 2.5, source: "Rule 7 S.No. 2: supplies referred to in clause (b) of paragraph 6 of Schedule II"}
+  other: {pct: 0.5, source: "Rule 7 S.No. 3: half per cent. of the turnover of taxable supplies"}
+  services_2a: {pct: 3, source: "Rule 7 S.No. 4: three per cent. (section 10(2A))"}

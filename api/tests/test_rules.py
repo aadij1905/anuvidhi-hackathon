@@ -37,11 +37,28 @@ def test_gstin_messages():
 
 
 # ---------- HSN rates ----------
-def test_rate_lookup_dated():
-    assert hsn_rates.lookup("25232930", "2025-09-01")["rate"] == 28
-    assert hsn_rates.lookup("2523", date(2025, 9, 22))["rate"] == 18
-    assert hsn_rates.lookup("9999", "2026-01-01") is None
+def test_rate_lookup_comes_from_official_notifications():
+    c = hsn_rates.lookup("25232930", date(2025, 9, 22))  # Portland cement: 9/2025 Sch II S.No. 9 (9% CGST)
+    assert c["rate"] == 18 and c["ref"] == "9/2025-CT(Rate) Sch II S.No. 9"
+    assert hsn_rates.lookup("6815", "2026-01-01")["rates"] == [12, 18]  # bricks (14/2025) vs other stone articles
+    b = hsn_rates.lookup("6815", "2026-01-01", "Fly Ash Bricks")  # the description settles it
+    assert b["rate"] == 12 and b["ref"].startswith("14/2025-CT(Rate)")
+    s = hsn_rates.lookup("6815", "2026-01-01", "stone articles")
+    assert s["rate"] == 18 and s["ref"] == "9/2025-CT(Rate) Sch II S.No. 231"
+    assert hsn_rates.lookup("3304", "2026-01-01")["rates"] == [0, 5, 18]  # kajal/kumkum nil, face powder 5%, make-up 18%
+    assert hsn_rates.lookup("3304", "2026-01-01", "face powder")["rate"] == 5
+    assert hsn_rates.lookup("3304", "2026-01-01", "foundation blush")["rate"] is None  # named by none: ask
+    assert hsn_rates.lookup("9999", "2026-01-01")["ref"] == "9/2025-CT(Rate) Sch II S.No. 639"  # residual entry
+    assert hsn_rates.lookup("0101", "2026-01-01")["rate"] == 0  # live asses etc: nil under 10/2025
+    assert hsn_rates.lookup("2523", "2025-09-01") is None  # before GST 2.0: not loaded
     assert hsn_rates.lookup(None, "2026-01-01") is None
+
+
+def test_amendments_apply_from_their_dates():
+    assert hsn_rates.lookup("4012", "2026-10-31")["rates"] != [5]  # retreaded tractor tyres before 02/2026
+    assert hsn_rates.lookup("40129090", "2026-11-01")["rates"][0] == 5  # 02/2026 inserted Sch I S.No. 272A
+    assert hsn_rates.lookup("12119013", "2026-11-01")["rates"] == [0]  # psyllium seeds: 03/2026 nil entry 87A
+    assert hsn_rates.lookup("24031921", "2026-02-01")["rate"] == 18  # biris: 19/2025 Sch II S.No. 4A
 
 
 def test_hsn_for_description():
@@ -50,18 +67,25 @@ def test_hsn_for_description():
     assert hsn_rates.hsn_for_description("biscuits") is None
 
 
-def test_obsolete_slab_and_mismatch():
-    inv = sale(hsn="6815", rate=12, cgst=600, sgst=600, total=11200)
+def test_rate_mismatch_cites_the_notification():
+    inv = sale(hsn="2523", rate=28, cgst=1400, sgst=1400, total=12800)  # 28% on cement after 22-09-2025
     [i] = hsn_rates.check(inv, BIZ)
-    assert i.code == "OBSOLETE_SLAB" and i.suggested_fix["rate"] == 5 and i.suggested_fix["cgst"] == 250
-    [i] = hsn_rates.check(sale(rate=5, cgst=250, sgst=250, total=10500), BIZ)
-    assert i.code == "RATE_MISMATCH"
-    # 12% before the cut-over date is legitimate for bricks
-    assert hsn_rates.check(sale(hsn="6815", rate=12, invoice_date="2025-08-01"), BIZ) == []
+    assert i.code == "RATE_MISMATCH" and i.suggested_fix["rate"] == 18 and i.suggested_fix["cgst"] == 900
+    assert "9/2025-CT(Rate) Sch II S.No. 9" in i.message_en
+    assert hsn_rates.check(sale(hsn="6815", rate=12, cgst=600, sgst=600, total=11200), BIZ) == []  # bricks: 12% is right
     assert hsn_rates.check(sale(), BIZ) == []
     assert hsn_rates.check(sale(rate=None), BIZ) == []
-    [i] = hsn_rates.check(sale(hsn="9999"), BIZ)
-    assert i.code == "HSN_UNKNOWN" and i.severity == "WARN"
+    [old] = hsn_rates.check(sale(hsn="2523", invoice_date="2025-08-01"), BIZ)
+    assert old.code == "RATE_NOT_CHECKED" and old.severity == "WARN"
+
+
+def test_rate_depending_on_the_item_is_asked_not_guessed():
+    [i] = hsn_rates.check(sale(hsn="3304", rate=18, rate_stated=False), BIZ)
+    assert i.code == "RATE_CHOICE" and [c["rate"] for c in i.suggested_fix["choices"]] == [0, 5, 18]
+    assert hsn_rates.check(sale(hsn="3304", rate=18, rate_stated=False, rate_confirmed=True), BIZ) == []
+    assert hsn_rates.check(sale(hsn="3304", rate=18), BIZ) == []  # printed on the bill and allowed
+    [m] = hsn_rates.check(sale(hsn="3304", rate=12), BIZ)
+    assert m.code == "RATE_MISMATCH" and len(m.suggested_fix["choices"]) == 3
 
 
 # ---------- POS ----------
@@ -177,9 +201,9 @@ def test_time_bar_and_ims():
 
 # ---------- orchestration ----------
 def test_run_all_collects_everything():
-    bad = sale(party_gstin="06AAACK1234B1Z0", hsn="6815", rate=12, cgst=600, sgst=600, total=11200)
+    bad = sale(party_gstin="06AAACK1234B1Z0", hsn="2523", rate=28, cgst=1400, sgst=1400, total=12800)
     codes = {i.code for i in run_all(bad, BIZ, [sale(id=9, party_gstin="06AAACK1234B1Z0")])}
-    assert {"INVALID_GSTIN", "OBSOLETE_SLAB", "POS_TAX_TYPE_MISMATCH", "DUPLICATE_INVOICE"} <= codes
+    assert {"INVALID_GSTIN", "RATE_MISMATCH", "POS_TAX_TYPE_MISMATCH", "DUPLICATE_INVOICE"} <= codes
     assert run_all(sale(party_gstin=None), BIZ) == []
     assert isinstance(Issue("X", "WARN", "f", "e", "h"), Issue)
 
@@ -194,3 +218,49 @@ def test_gstin_repair_lookalikes():
     assert gstin.repair(good[:7] + "X" + good[8:]) is None  # X has no look-alike digit
     assert gstin.repair(good[:14] + ("A" if good[14] != "A" else "B")) is None  # wrong check char isn't a look-alike
     assert gstin.repair("short") is None and gstin.repair(None) is None
+
+
+def test_unknown_party_with_no_close_match_offers_add_or_discard():
+    from app.agents import validator
+
+    inv = {"direction": "PURCHASE", "party_name": "Zorawar Traders", "party_id": None, "party_candidates": []}
+    _, q = validator.review(inv, "03", [])
+    assert q["kind"] == "party" and "is not in your list" in q["text_en"]
+    assert [o["id"] for o in q["options"]] == ["NEW", "DISCARD"] and q["options"][0]["title"] == "➕ New supplier"
+    assert validator.apply_choice(inv, q, "NEW") == ({**inv, "create_party": True}, False)
+
+
+def test_composition_rules():
+    from app.rules import composition
+
+    [tax] = composition.check(sale(business_scheme="COMPOSITION"), BIZ)
+    assert tax.code == "COMPOSITION_TAX_CHARGED" and tax.suggested_fix["taxable_value"] == 11800
+    out = composition.check(sale(business_scheme="COMPOSITION", cgst=0, sgst=0, place_of_supply="06"), BIZ)
+    assert [i.code for i in out] == ["COMPOSITION_INTERSTATE"]
+    assert composition.check(sale(), BIZ) == []  # regular scheme
+    assert composition.eligibility("SERVICES", 6000000, False, []) and not composition.eligibility("RETAIL", 6000000, False, [])
+    assert composition.central_tax_pct("FOOD")["pct"] == 2.5
+
+
+def test_invoice_rules_rule46_and_hsn_digits():
+    from app.rules import invoice_rules
+
+    assert invoice_rules.check(sale()) == []
+    [i] = invoice_rules.check(sale(invoice_no="GHC/2026-2027/000123"))
+    assert i.code == "INVOICE_NO_FORMAT" and "rule 46(b)" in i.message_en
+    assert invoice_rules.hsn_digits_required(4e7, b2c=False) == 4 and invoice_rules.hsn_digits_required(4e7, True) == 0
+    assert invoice_rules.hsn_digits_required(6e7, b2c=True) == 6 and invoice_rules.hsn_digits_required(None, False) == 0
+    [d] = [i for i in invoice_rules.check(sale(hsn="2523", business_turnover=6e7)) if i.code == "HSN_DIGITS"]
+    assert "78/2020" in d.message_en
+    [b] = invoice_rules.check(sale(party_gstin=None, taxable_value=60000))
+    assert b.code == "B2C_DETAILS_NEEDED" and "rule 46(e)" in b.message_en
+    assert invoice_rules.check(sale(direction="PURCHASE", invoice_no="X" * 30)) == []
+
+
+def test_e_invoice_threshold():
+    from app.rules import invoice_rules
+
+    codes = lambda **kw: [i.code for i in invoice_rules.check(sale(**kw))]  # noqa: E731
+    assert "E_INVOICE_REQUIRED" in codes(business_turnover=6e7, hsn="252329")  # B2B, above ₹5 crore
+    assert "E_INVOICE_REQUIRED" not in codes(business_turnover=5e7)  # "exceeds": exactly ₹5 crore is not above
+    assert "E_INVOICE_REQUIRED" not in codes(business_turnover=6e7, hsn="252329", party_gstin=None)  # B2C

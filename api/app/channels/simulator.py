@@ -26,15 +26,16 @@ class Inbound(BaseModel):
     button_title: str | None = None
     message_id: str | None = None
     from_: str | None = Field(None, alias="from")
+    business_id: int | None = None  # the logged-in owner; the chat talks as that business
     model_config = ConfigDict(populate_by_name=True)
 
 
 @router.post("/inbound")
 def inbound(msg: Inbound, background: BackgroundTasks, db=Depends(get_db)):
-    biz = db.scalars(select(Business).order_by(Business.id)).first()
+    biz = db.get(Business, msg.business_id) if msg.business_id else db.scalars(select(Business).order_by(Business.id)).first()
     if biz is None:
         raise HTTPException(409, "No business yet: POST /demo/reset first")
-    norm = {**msg.model_dump(exclude={"from_"}), "channel": "SIMULATOR", "from": msg.from_ or biz.phone,
+    norm = {**msg.model_dump(exclude={"from_", "business_id"}), "channel": "SIMULATOR", "from": msg.from_ or biz.phone,
             "message_id": msg.message_id or f"sim-{uuid.uuid4().hex[:12]}"}
     background.add_task(handle_inbound, norm)
     return {"accepted": True, "message_id": norm["message_id"]}
@@ -57,7 +58,7 @@ async def upload(file: UploadFile):
 @router.get("/samples")
 def samples():
     ds = json.loads((config.SEED_DIR / "dataset.json").read_text())
-    label = {"F1": "12% bill after 22 Sep 2025", "F2,F3": "Invalid GSTIN + duplicate", "F4": "Inter-state billed CGST+SGST",
+    label = {"F1": "Cement billed at 28% after GST 2.0", "F2,F3": "Invalid GSTIN + duplicate", "F4": "Inter-state billed CGST+SGST",
              "F5": "Smudged handwritten receipt"}
     out = [{"label": f"🎤 {v['transcript']}", "media_uri": v["file"], "type": "audio", "filename": v["file"].split("/")[-1],
             "group": "voice"} for v in ds["voice"]]
@@ -71,8 +72,11 @@ def samples():
 
 
 @router.get("/outbound")
-def outbound(since: int = 0, db=Depends(get_db)):
+def outbound(since: int = 0, business_id: int | None = None, db=Depends(get_db)):
     if since and since > (db.scalar(select(func.max(MessageLog.id))) or 0):
         since = 0  # DB was reset under the client: resend everything (client sees ids restart and clears)
-    rows = db.scalars(select(MessageLog).where(MessageLog.id > since).order_by(MessageLog.id)).all()
+    q = select(MessageLog).where(MessageLog.id > since)
+    if business_id:
+        q = q.where(MessageLog.business_id == business_id)
+    rows = db.scalars(q.order_by(MessageLog.id)).all()
     return [r.to_dict() for r in rows]

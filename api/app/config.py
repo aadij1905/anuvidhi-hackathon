@@ -57,6 +57,9 @@ WA_APP_SECRET = os.getenv("WA_APP_SECRET", "")
 WA_GRAPH_URL = os.getenv("WA_GRAPH_URL", "https://graph.facebook.com/v25.0")
 WA_NUDGE_TEMPLATE = os.getenv("WA_NUDGE_TEMPLATE", "")  # approved template for supplier reminders (optional)
 WA_TEMPLATE_LANG = os.getenv("WA_TEMPLATE_LANG", "en")
+TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")  # set both to send WhatsApp via the Twilio sandbox instead
+TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
+TWILIO_WHATSAPP_FROM = os.getenv("TWILIO_WHATSAPP_FROM", "+14155238886")  # Twilio's shared sandbox number
 
 # Real phones for a live demo (E.164, with +). Seeded values are fake.
 OWNER_PHONE = os.getenv("OWNER_PHONE", "")  # the shop owner's WhatsApp number

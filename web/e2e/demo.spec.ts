@@ -12,18 +12,22 @@ async function tap(page: Page, title: string) {
 
 test("7-step demo script (DEMO_MODE=offline)", async ({ page, request }) => {
   expect((await request.post(`${API}/demo/reset`)).ok()).toBeTruthy();
-  await page.goto("/simulator");
+  await page.goto("/login"); // demo business login
+  await page.getByLabel("Store / business name").fill("Gupta Hardware & Cement");
+  await page.getByLabel("Password").fill("gupta123");
+  await page.getByRole("button", { name: "Log in", exact: true }).last().click();
+  await page.waitForURL("**/simulator");
 
   // 1. voice note -> confirmation card
   await sample(page, /Sharma ji ko 40 bori/);
   await expect(chat(page)).toContainText("Logged: Sale to Sharma Traders");
   await expect(chat(page)).toContainText("Total ₹18,000.00");
 
-  // 2. 12% bill after 22 Sep 2025 -> obsolete slab -> one-tap fix
-  await sample(page, /F1: 12% bill/);
-  await expect(chat(page)).toContainText("12% slab no longer exists");
-  await tap(page, "Fix to 5%");
-  await expect(chat(page)).toContainText("Purchase from Haryana Brick Udyog");
+  // 2. cement billed at 28% after GST 2.0 -> rate mismatch citing 9/2025 -> one-tap fix
+  await sample(page, /F1: Cement billed at 28%/);
+  await expect(chat(page)).toContainText("Billed 28% but HSN 2523");
+  await tap(page, "Fix to 18%");
+  await expect(chat(page)).toContainText("Purchase from Punjab Cement Agencies");
 
   // 3. invalid GSTIN + duplicate -> both caught
   await sample(page, /F2,F3/);

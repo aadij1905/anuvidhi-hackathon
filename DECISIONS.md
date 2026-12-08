@@ -47,9 +47,28 @@ Each entry is a place where the spec was ambiguous or where the simplest working
 
 ## Channels
 - **Simulator and WhatsApp share one contract** (`channels.handle_inbound`). Button ids encode the approval: `ap:<approval_id>:<choice>`. Replies go to the channel the owner last wrote from.
-- **Live phones.** `OWNER_PHONE` replaces the seeded owner number on reset. `NUDGE_TEST_PHONE` redirects every supplier reminder to one real phone (a teammate). On WhatsApp an unknown sender gets an acknowledgement and never reaches owner flows. The simulator still acts as the single demo tenant.
+- **Live phones.** `OWNER_PHONE` replaces the seeded owner number on reset. `NUDGE_TEST_PHONE` redirects every supplier reminder to one real phone (a teammate). On WhatsApp an unknown sender gets an acknowledgement and never reaches owner flows. The simulator talks as the logged-in business (`business_id` on `/simulator/inbound` and `/simulator/outbound`).
 - **Long WhatsApp questions** (> 1024 chars, the interactive body limit) go out as a text message followed by the buttons under a short prompt, instead of being cut off.
 - **Sarvam via its `sarvamai` SDK, model `saaras:v4`, mode `translit`.** `saarika:v2.5` no longer appears in Sarvam's docs. `translit` returns romanised Hinglish, so party names fuzzy-match the (Latin-script) party master. The voice prompt also asks for party/description in English letters and explains number words ("chaalis" = 40).
 - **Voice notes go to Sarvam as received** (it accepts OGG/Opus and WebM; measured 0.5 s vs 1.8 s with conversion). For Whisper/local they are converted to 16 kHz mono WAV with ffmpeg first. The cache key stays the original bytes.
 - **Supplier nudges** are sent to the supplier's phone over WhatsApp when `WA_TOKEN` is set. Otherwise they are logged and shown in the simulator as dashed "Sent to supplier" bubbles. Outside the 24-hour window they need an approved template; set `WA_NUDGE_TEMPLATE` and the reminder goes out as that template with 4 parameters (supplier, business, invoices, GST).
 - **Webhook idempotency**: inbound `wa_message_id` is unique in `message_log`, and a repeat is dropped before any processing.
+
+## Accounts, products and stock
+- **Demo login = store name + password**, hashed with stdlib `hashlib.scrypt`. No sessions or tokens: the browser keeps the business id. Real sessions are a prerequisite for anything beyond a demo.
+- **One WhatsApp number for every owner**; `handle_inbound` already looks the business up by the sender's phone, so sign-up only has to store a unique owner phone.
+- **State comes from the GSTIN** (first two digits) instead of a separate field, so it can't disagree with it.
+- **Turnover is stored as a number, not a band**: GST thresholds will be compared to it once they're loaded from the official notifications, so no threshold is baked into the form.
+- **Unknown party = ask the owner.** Up to two fuzzy matches plus "➕ New customer/supplier"; with no close match, "add as new" or "discard". The party is created only after the owner taps.
+- **Products settle HSN and unit.** A bill line whose description fuzzy-matches (WRatio ≥ 85, case-insensitive) one of the owner's products takes that product's HSN/unit when the bill has none, and those fields aren't asked about. The LLM never sets a rate.
+- **Stock moves once, when the bill is logged** (`invoice.stock_applied`): a sale subtracts, a purchase adds. Selling more than the stock is logged with a warning instead of being blocked; the owner may simply not have recorded a purchase yet.
+- **Invoice series per business and financial year**: `PREFIX/YY-YY/NNNN`, prefix from the business name's initials (Gupta Hardware & Cement → GHC), at most 15 characters.
+- **A message with no amounts is not an invoice**: the bot replies with what it heard and an example instead of creating an empty bill.
+
+## GST rules from official documents (Phase 3)
+- **Every rate and threshold is copied from a downloaded official notification** (`data/legal/`, eGazette / CBIC / GST Council) and cites it in the message the owner sees. The old hand-written `rates.yaml` (its header said "best-effort ... verify") is gone; `hsn_keywords.yaml` keeps only item words -> HSN, no rates.
+- **The old F1 demo was wrong.** It flagged fly ash bricks billed at 12% after 22-09-2025 as an "obsolete slab" and fixed them to 5%. Notification 14/2025-CT(Rate) puts fly ash bricks at 6% central tax (12% GST) from that date, and 12% remains a valid rate for bricks/tiles, so there is no "obsolete slab" rule. F1 is now cement billed at 28% (9/2025 Sch II S.No. 9: 18%), and the 7 seeded fly ash bills were regenerated at 12%.
+- **One HSN can carry several official rates** (3304: kajal 0%, face powder 5%, make-up 18%; 6815: fly ash bricks 12%, other stone articles 18%). If the item description names exactly one entry (ignoring "[other than ...]" parts) that entry wins; otherwise the owner picks with buttons. Goods with no specific entry fall under 9/2025 Sch II S.No. 639 (residual, 18%).
+- **No HSN at all**: Claude suggests one (classification only), the owner confirms, and the rate still comes from the table.
+- **Composition**: sales are bills of supply with no tax (s.10(4)), inter-State sales are blocked (s.10(2)(c)), sign-up checks the 14/2019-CT limits and excluded goods. The eight lower-limit States are asked by name at sign-up instead of mapping GSTIN state codes, because no official code list is in `data/legal/`.
+- **Rule 46 / 78/2020 / e-invoice** run only on sales (purchase bills are the supplier's document) and are warnings, not blocks; the printable invoice lists what rule 46/49 still needs.

@@ -4,9 +4,22 @@ from datetime import date
 
 from app import config, embeddings
 from app.agents.notice_explainer import parse_kb
-from app.db.models import CA, Business, Gstr2bLine, Invoice, KbChunk, Party
+from app.accounts import hash_password
+from app.db.models import CA, Business, Gstr2bLine, Invoice, KbChunk, Party, Product
 from app.db.session import SessionLocal, init_db
 from app.rules import deadlines, run_all
+
+
+DEMO_PASSWORD = "gupta123"  # demo login: store "Gupta Hardware & Cement" / this password (test value, not a secret)
+# ponytail: stock is counted in the product's unit; a bill in another unit ("30 dabbe" of paint in LTR) moves the
+# number as-is. Add unit conversion per product if owners mix units.
+DEMO_PRODUCTS = [  # name, HSN, unit, price per unit (₹), opening stock, low-stock alert
+    ("OPC Cement 53 Grade", "2523", "BAG", 450, 500, 50),
+    ("TMT Sariya Fe500", "7214", "KGS", 74, 2000, 200),
+    ("Exterior Emulsion Paint", "3209", "LTR", 860, 120, 20),
+    ("PVC Pipe 4 inch", "3917", "NOS", 530, 300, 30),
+    ("Fly Ash Bricks", "6815", "NOS", 7, 10000, 1000),
+]
 
 
 def _dmy(s: str) -> date:
@@ -28,9 +41,13 @@ def reset() -> dict:
         s.flush()
         b = ds["business"]
         biz = Business(name=b["name"], gstin=b["gstin"], state_code=b["state_code"], filing_frequency=b["filing_frequency"],
-                       phone=config.OWNER_PHONE or b["phone"], ca_id=ca.id)
+                       phone=config.OWNER_PHONE or b["phone"], ca_id=ca.id, password_hash=hash_password(DEMO_PASSWORD),
+                       business_type="RETAIL", sub_type="Hardware & building materials", scheme="REGULAR",
+                       address=b.get("address"))
         s.add(biz)
         s.flush()
+        for name, hsn, unit, price, stock, low in DEMO_PRODUCTS:
+            s.add(Product(business_id=biz.id, name=name, hsn=hsn, unit=unit, price=price, stock=stock, low_stock=low))
         pid = {}
         for p in ds["parties"]:
             row = Party(business_id=biz.id, **{k: p[k] for k in ("name", "gstin", "state_code", "phone", "is_supplier", "is_customer")})

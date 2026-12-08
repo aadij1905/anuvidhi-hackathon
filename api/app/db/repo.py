@@ -3,7 +3,7 @@ from sqlalchemy import select
 
 from app.rules.deadlines import quarter_months
 
-from .models import Business, Gstr2bLine, Invoice, Party
+from .models import Business, Gstr2bLine, Invoice, Party, Product
 
 INVOICE_FIELDS = {c.name for c in Invoice.__table__.columns} - {"id", "business_id", "created_at"}
 LIVE = ("VALIDATED", "APPROVED")
@@ -15,6 +15,43 @@ def business(s, business_id: int) -> dict:
 
 def parties(s, business_id: int) -> list[dict]:
     return [p.to_dict() for p in s.scalars(select(Party).where(Party.business_id == business_id))]
+
+
+def products(s, business_id: int) -> list[dict]:
+    return [p.to_dict() for p in s.scalars(select(Product).where(Product.business_id == business_id).order_by(Product.name))]
+
+
+def apply_stock(s, invoice_id: int) -> str | None:
+    """Move stock once for a logged bill: a sale takes it out, a purchase puts it in. Returns a line for the card."""
+    inv = s.get(Invoice, invoice_id)
+    if not inv or inv.stock_applied or not inv.product_id or not inv.qty:
+        return None
+    p = s.get(Product, inv.product_id)
+    before = p.stock or 0
+    after = before - inv.qty if inv.direction == "SALE" else before + inv.qty
+    p.stock, inv.stock_applied = after, True
+    s.commit()
+    unit = p.unit or ""
+    line = f"📦 Stock: {p.name} {before:g} → {after:g} {unit}".rstrip()
+    if inv.direction == "SALE" and inv.qty > before:
+        line += f"\n⚠️ Sold {inv.qty:g} but only {before:g} were in stock. Please check your stock count."
+    elif after <= (p.low_stock or 0):
+        line += f"\n⚠️ Low stock: only {after:g} {unit} of {p.name} left.".replace("  ", " ")
+    return line
+
+
+def add_party(s, business_id: int, inv: dict) -> dict:
+    """New party from an invoice the owner confirmed. Returns the invoice fields that point at it."""
+    from app.agents.intake import HONORIFICS
+
+    name = HONORIFICS.sub("", inv["party_name"]).strip() or inv["party_name"]
+    gstin = inv.get("party_gstin")
+    state = (gstin or "")[:2] or inv.get("place_of_supply") or s.get(Business, business_id).state_code
+    p = Party(business_id=business_id, name=name, gstin=gstin, state_code=state,
+              is_customer=inv.get("direction") == "SALE", is_supplier=inv.get("direction") != "SALE")
+    s.add(p)
+    s.commit()
+    return {"party_id": p.id, "party_name": name, "party_gstin": gstin, "party_state": state}
 
 
 def in_period(d, period: str) -> bool:

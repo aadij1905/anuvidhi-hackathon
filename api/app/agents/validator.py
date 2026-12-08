@@ -11,6 +11,9 @@ ASK_ORDER = ["total", "taxable_value", "igst", "cgst", "sgst", "rate", "invoice_
              "buyer_gstin", "qty"]  # money first: it is what the return is built from
 
 
+ASK_CODES = ("HSN_SUGGESTED", "RATE_CHOICE")  # questions, not problems with the bill
+
+
 def low_confidence(inv: dict) -> list[str]:
     low = [f for f, c in (inv.get("field_confidence") or {}).items()
            if c < config.CONFIDENCE_THRESHOLD and f not in inv.get("confirmed_fields", [])]
@@ -27,7 +30,18 @@ def _title(field: str, reading: str) -> str:
 
 def options_for(issue: Issue, inv: dict) -> list[dict]:
     fix = issue.suggested_fix or {}
-    if issue.code in ("OBSOLETE_SLAB", "RATE_MISMATCH"):
+    if issue.code == "COMPOSITION_TAX_CHARGED":
+        return [{"id": "FIX", "title": "Remove GST"}, {"id": "DISCARD", "title": "Discard bill"}]
+    if issue.code == "COMPOSITION_INTERSTATE":
+        return [{"id": "KEEP", "title": "Keep, flag for CA"}, {"id": "DISCARD", "title": "Discard bill"}]
+    if issue.code == "HSN_SUGGESTED":
+        return [{"id": "FIX", "title": f"Yes, {fix['rate']:g}%"}, {"id": "DISCARD", "title": "Discard bill"}]
+    if issue.code == "RATE_CHOICE":  # the owner says which official entry the item falls under
+        return [{"id": f"FIX:{i}", "title": f"It's {c['rate']:g}%"} for i, c in enumerate(fix["choices"][:3])]
+    if issue.code == "RATE_MISMATCH" and fix.get("choices"):  # WhatsApp allows 3 buttons: keep only if room
+        opts = [{"id": f"FIX:{i}", "title": f"Fix to {c['rate']:g}%"} for i, c in enumerate(fix["choices"][:3])]
+        return opts + ([{"id": "KEEP", "title": f"Keep {inv['rate']:g}%"}] if len(opts) < 3 else [])
+    if issue.code == "RATE_MISMATCH":
         return [{"id": "FIX", "title": f"Fix to {fix['rate']:g}%"}, {"id": "KEEP", "title": f"Keep {inv['rate']:g}%"},
                 {"id": "DISCARD", "title": "Discard bill"}]
     if issue.code == "POS_TAX_TYPE_MISMATCH":
@@ -56,11 +70,18 @@ def review(inv: dict, business_state: str, existing: list[dict]) -> tuple[list[I
     first_ask = ["DUPLICATE_INVOICE"]  # discarding a duplicate settles everything else on it
     blocking = sorted((i for i in issues if i.severity == "BLOCK" and i.code not in overrides),
                       key=lambda i: i.code not in first_ask)
-    if inv.get("party_candidates") and not inv.get("party_id"):
-        names = inv["party_candidates"][:3]
+    if inv.get("party_name") and not inv.get("party_id"):  # unknown party: the owner picks a match or adds it
+        name, names = inv["party_name"], inv.get("party_candidates", [])[:2]
+        new = {"id": "NEW", "title": "➕ New " + ("customer" if inv.get("direction") == "SALE" else "supplier")}
+        if names:
+            text_en, text_hi = f"Who is \"{name}\"? Pick one, or add as new.", f"\"{name}\" kaun hai? Chuniye ya naya jodiye."
+            opts = [{"id": f"SET:{n}", "title": n[:20]} for n in names] + [new]
+        else:
+            text_en = f"\"{name}\" is not in your list. Add as a new party?"
+            text_hi = f"\"{name}\" list mein nahi hai. Naya jodein?"
+            opts = [new, {"id": "DISCARD", "title": "Discard bill"}]
         return issues, {"action_type": "CLARIFY", "kind": "party", "field": "party_name",
-                        "text_en": f"Who is \"{inv['party_name']}\"?", "text_hi": f"\"{inv['party_name']}\" kaun hai?",
-                        "options": [{"id": f"SET:{n}", "title": n[:20]} for n in names]}
+                        "text_en": text_en, "text_hi": text_hi, "options": opts}
     low = low_confidence(inv)
     if low:
         f = low[0]
@@ -71,17 +92,24 @@ def review(inv: dict, business_state: str, existing: list[dict]) -> tuple[list[I
             opts = [{"id": f"SET:{inv.get(f)}", "title": f"{inv.get(f)}"[:20]}]
         opts.append({"id": "DISCARD", "title": "Discard bill"})
         return issues, {"action_type": "CLARIFY", "kind": "field", "field": f,
-                        "text_en": f"I couldn't read the {label} clearly on this bill. Which is it?",
-                        "text_hi": f"Bill par {label} saaf nahi dikh raha. Kaunsa sahi hai?", "options": opts[:3]}
+                        **({"text_en": f"I'm not sure about the {label} in your message. Which is it?",
+                            "text_hi": f"Aapke message mein {label} pakka samajh nahi aaya. Kaunsa sahi hai?"}
+                           if inv.get("source") in ("VOICE", "MANUAL") else
+                           {"text_en": f"I couldn't read the {label} clearly on this bill. Which is it?",
+                            "text_hi": f"Bill par {label} saaf nahi dikh raha. Kaunsa sahi hai?"}),
+                        "options": opts[:3]}
     if blocking:
         first = blocking[0]
         listing_en = "\n".join(f"• {i.message_en}" for i in blocking)
         listing_hi = "\n".join(f"• {i.message_hi}" for i in blocking)
-        return issues, {"action_type": "RATE_FIX" if first.code in ("OBSOLETE_SLAB", "RATE_MISMATCH") else "CLARIFY",
+        return issues, {"action_type": "RATE_FIX" if first.code in ("RATE_CHOICE", "RATE_MISMATCH", "HSN_SUGGESTED")
+                        else "CLARIFY",
                         "kind": "issue", "issue_code": first.code, "field": first.field,
                         "fix": fix_for(first, inv, business_state),
-                        "text_en": f"Found {len(blocking)} problem(s):\n{listing_en}",
-                        "text_hi": listing_hi, "options": options_for(first, inv)}
+                        "text_en": first.message_en if len(blocking) == 1 and first.code in ASK_CODES
+                        else f"Found {len(blocking)} problem(s):\n{listing_en}",
+                        "text_hi": first.message_hi if len(blocking) == 1 and first.code in ASK_CODES else listing_hi,
+                        "options": options_for(first, inv)}
     return issues, None
 
 
@@ -90,7 +118,9 @@ def apply_choice(inv: dict, question: dict, choice: str) -> tuple[dict, bool]:
     inv = dict(inv)
     if choice == "DISCARD":
         return inv, True
-    if choice.startswith("SET:"):
+    if choice == "NEW":  # the graph creates the party (it has the DB session), then revalidates
+        inv["party_candidates"], inv["create_party"] = [], True
+    elif choice.startswith("SET:"):
         value = choice[4:]
         if question["kind"] == "party":
             inv["party_name"], inv["party_candidates"] = value, []  # party_id resolved by intake.refresh
@@ -105,8 +135,10 @@ def apply_choice(inv: dict, question: dict, choice: str) -> tuple[dict, bool]:
             if f == "total" and not inv.get("bill_states_taxes"):
                 for k in ("taxable_value", "cgst", "sgst", "igst"):
                     inv[k] = None  # re-derive from the confirmed total
+    elif choice.startswith("FIX:"):  # one of several official rates
+        inv.update({k: v for k, v in question["fix"]["choices"][int(choice[4:])].items()}, rate_confirmed=True)
     elif choice == "FIX":
-        inv.update(question.get("fix") or {})
+        inv.update({k: v for k, v in (question.get("fix") or {}).items() if k != "choices"})
     elif choice == "KEEP":
         inv["overrides"] = [*inv.get("overrides", []), question["issue_code"]]
     return inv, False

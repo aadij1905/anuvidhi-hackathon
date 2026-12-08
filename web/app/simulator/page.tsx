@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { API, get, mediaUrl, post } from "@/lib/api";
+import { API, bizId, get, getSession, mediaUrl, post, setSession } from "@/lib/api";
 
 type Msg = {
   id: number; direction: "IN" | "OUT"; channel: string; to_phone: string | null; body: string | null;
@@ -53,6 +53,7 @@ export default function Simulator() {
   const [waiting, setWaiting] = useState(false);
   const [recording, setRecording] = useState<MediaRecorder | null>(null);
   const [owner, setOwner] = useState("+919876500001");
+  const [isDemo, setIsDemo] = useState(true); // the seeded demo business owns the sample bills and voice notes
   const [error, setError] = useState<string | null>(null);
   const [used] = useState(() => new Set<string>());
   const since = useRef(0);
@@ -60,10 +61,12 @@ export default function Simulator() {
 
   useEffect(() => {
     get<Sample[]>("/simulator/samples").then(setSamples).catch((e) => setError(String(e)));
-    get<any[]>("/businesses").then((b) => b[0] && setOwner(b[0].phone)).catch(() => {});
+    const me = getSession();
+    if (me) setOwner(me.phone);
+    setIsDemo(bizId() === 1);
     const poll = async () => {
       try {
-        const rows = await get<Msg[]>(`/simulator/outbound?since=${since.current}`);
+        const rows = await get<Msg[]>(`/simulator/outbound?since=${since.current}&business_id=${bizId()}`);
         if (rows.length) {
           const restarted = rows[0].id <= since.current; // backend was reset
           since.current = rows[rows.length - 1].id;
@@ -84,7 +87,7 @@ export default function Simulator() {
 
   const send = async (payload: Record<string, unknown>) => {
     setWaiting(true);
-    await post("/simulator/inbound", payload).catch((e) => { setError(String(e)); setWaiting(false); });
+    await post("/simulator/inbound", { ...payload, business_id: bizId() }).catch((e) => { setError(String(e)); setWaiting(false); });
   };
   const sendText = () => { if (text.trim()) { send({ type: "text", text: text.trim() }); setText(""); } };
   const upload = async (file: Blob, name: string) => {
@@ -104,7 +107,9 @@ export default function Simulator() {
     setRecording(rec);
   };
   const reset = async () => {
+    if (!confirm("Reset demo data? This also removes any accounts created since the last reset.")) return;
     await post("/demo/reset");
+    if (bizId() !== 1) { setSession(null); window.location.href = "/login"; return; }
     since.current = 0;
     setMsgs([]);
     used.clear();
@@ -124,7 +129,7 @@ export default function Simulator() {
         <div ref={scroller} className="flex-1 overflow-y-auto px-3 py-2" data-testid="chat">
           {msgs.length === 0 && (
             <div className="mt-10 rounded-lg bg-white/80 p-4 text-center text-sm text-stone-600">
-              Send a bill photo, PDF or voice note. Try the samples on the right →
+              Send a bill photo, PDF, voice note or a message.{isDemo ? " Try the samples on the right →" : ""}
             </div>
           )}
           {msgs.map((m) => (
@@ -161,7 +166,13 @@ export default function Simulator() {
             <button onClick={() => send({ type: "text", text: "tax summary" })} className="rounded-full bg-brand-light px-3 py-1 text-sm text-brand-dark">📈 Tax summary</button>
           </div>
         </div>
-        {groups.map(([g, title]) => (
+        {!isDemo && (
+          <div className="rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-600 shadow-sm">
+            The sample bills and voice notes belong to the demo business. Send your own bill photo, PDF, voice note or a
+            message like <i>&quot;Verma ji ko 4 fan bheje, 10 hazaar ka bill&quot;</i>.
+          </div>
+        )}
+        {isDemo && groups.map(([g, title]) => (
           <div key={g} className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
             <h3 className="mb-2 text-sm font-semibold text-stone-700">{title}</h3>
             <div className="space-y-1">

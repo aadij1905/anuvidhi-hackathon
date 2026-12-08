@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
-import { BIZ, decide, get, inr, post } from "@/lib/api";
+import { bizId, decide, get, inr, post } from "@/lib/api";
 import { Button, Card, ErrorNote, useData } from "@/components/ui";
 
 export default function Eway() {
-  const { data: ledger, error } = useData(() => get(`/businesses/${BIZ}/ledger`), [], 4000);
-  const { data: bills, reload: reloadBills } = useData(() => get(`/eway`), [], 4000);
-  const { data: pending, reload: reloadPending } = useData(() => get(`/approvals?status=PENDING`), [], 2500);
+  const { data: ledger, error } = useData(() => get(`/businesses/${bizId()}/ledger`), [], 4000);
+  const { data: bills, reload: reloadBills } = useData(() => get(`/eway?business_id=${bizId()}`), [], 4000);
+  const { data: pending, reload: reloadPending } = useData(() => get(`/approvals?status=PENDING&business_id=${bizId()}`), [], 2500);
   const [form, setForm] = useState<Record<number, { vehicle_no: string; to_pin: string }>>({});
   const [msg, setMsg] = useState<string | null>(null);
   const done = new Set((bills ?? []).map((b: any) => b.invoice_id));
@@ -19,7 +19,12 @@ export default function Eway() {
     try { await post(`/eway/${id}/draft`, f); setMsg("Draft created, approve it below."); } catch (e) { setMsg(String(e)); }
     reloadPending();
   };
-  const act = async (id: number, d: "APPROVE" | "REJECT") => { await decide(id, d, d === "APPROVE" ? "GENERATE" : "SKIP"); reloadPending(); reloadBills(); };
+  const act = async (id: number, d: "APPROVE" | "REJECT") => {
+    await decide(id, d, d === "APPROVE" ? "GENERATE" : "SKIP");
+    setMsg(d === "APPROVE" ? "E-way bill generated: see the Generated table below." : "Draft cancelled.");
+    reloadPending(); reloadBills();
+  };
+  const billNo = (id: number) => (ledger?.invoices ?? []).find((i: any) => i.id === id)?.invoice_no ?? `#${id}`;
 
   return (
     <div className="space-y-4">
@@ -47,10 +52,12 @@ export default function Eway() {
             <Button onClick={() => act(a.id, "APPROVE")}>Generate</Button><Button variant="danger" onClick={() => act(a.id, "REJECT")}>Cancel</Button>
           </div>);
       })}</Card>}
-      <Card title="Generated (MockPortal)">
-        <table className="w-full text-sm"><thead className="text-left text-xs uppercase text-stone-500"><tr><th>EWB no</th><th>Invoice</th><th>Vehicle</th><th>Route</th><th>Km</th><th>Valid until</th></tr></thead>
-          <tbody>{(bills ?? []).map((b: any) => (
-            <tr key={b.id} className="border-t border-stone-100"><td className="py-1 font-mono">{b.mock_ewb_no}</td><td>#{b.invoice_id}</td><td>{b.vehicle_no}</td><td>{b.from_pin} → {b.to_pin}</td><td>{b.distance_km}</td><td>{b.valid_until?.replace("T", " ")}</td></tr>))}</tbody></table>
+      <Card title={`Generated e-way bills (MockPortal) · ${(bills ?? []).length}`}>
+        <table className="w-full text-sm"><thead className="text-left text-xs uppercase text-stone-500"><tr><th>EWB no</th><th>Invoice</th><th>Vehicle</th><th>Route</th><th>Km</th><th>Valid until</th><th /></tr></thead>
+          <tbody>{(bills ?? []).length === 0 && <tr><td colSpan={6} className="py-2 text-stone-500">None yet. Draft one above, then press Generate.</td></tr>}
+            {(bills ?? []).map((b: any) => (
+            <tr key={b.id} className="border-t border-stone-100"><td className="py-1 font-mono">{b.mock_ewb_no}</td><td><a href={`/invoice/${b.invoice_id}`} className="text-brand underline">{billNo(b.invoice_id)}</a></td><td>{b.vehicle_no}</td><td>{b.from_pin} → {b.to_pin}</td><td>{b.distance_km}</td><td>{b.valid_until?.replace("T", " ")}</td>
+              <td className="text-right"><a href={`/invoice/${b.invoice_id}`} className="whitespace-nowrap text-brand underline">Print / send to driver</a></td></tr>))}</tbody></table>
       </Card>
     </div>
   );

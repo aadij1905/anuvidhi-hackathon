@@ -123,7 +123,14 @@ def intake_node(state: State) -> dict:
                 "intent": "FAILED", "history": ["intake"]}
     with SessionLocal() as s:
         biz = repo.business(s, bid)
-        inv = intake.normalize(ext, biz, repo.parties(s, bid), repo.invoices(s, bid), config.today())
+        inv = intake.normalize(ext, biz, repo.parties(s, bid), repo.invoices(s, bid), config.today(), repo.products(s, bid))
+        if not (inv.get("total") or inv.get("taxable_value")):  # e.g. a voice note saying "hello": nothing to log
+            event("intake_empty", transcript=transcript)
+            heard = f'I heard: "{transcript}"\n' if transcript else ""
+            return {**say(state, f"🤔 {heard}I couldn't find a bill in that. Tell me the party, item, quantity and "
+                                 "amount, e.g. *Sharma ji ko 40 bori cement bheja, 18 hazaar ka bill*.\n"
+                                 "Hinglish: Isme bill ki details nahi mili. Party, maal, quantity aur amount boliye."),
+                    "intent": "FAILED", "history": ["intake"]}
         inv.update(source=source, source_uri=msg.get("media_uri"))
         iid = repo.save_invoice(s, bid, inv, "DRAFT")
     event("extracted", invoice_id=iid, seconds=round(time.time() - t0, 2), transcript=transcript)
@@ -134,9 +141,18 @@ def intake_node(state: State) -> dict:
 def card(inv: dict, warnings: list) -> str:
     who = ("Sale to " if inv["direction"] == "SALE" else "Purchase from ") + (inv.get("party_name") or "?")
     taxes = (f"IGST ₹{inv['igst']:,.2f}" if inv.get("igst") else f"CGST ₹{inv['cgst']:,.2f} + SGST ₹{inv['sgst']:,.2f}")
-    lines = [f"✅ *Logged: {who}*", f"Bill {inv['invoice_no']} · {date.fromisoformat(inv['invoice_date']):%d %b %Y}",
-             f"{inv.get('description') or ''} × {inv.get('qty') or 0:g} {inv.get('unit') or ''} · HSN {inv.get('hsn')} @ {inv.get('rate'):g}%",
-             f"Taxable ₹{inv['taxable_value']:,.2f} + {taxes}", f"*Total ₹{inv['total']:,.2f}*"]
+    composition = inv.get("business_scheme") == "COMPOSITION"
+    item = f"{inv.get('description') or ''} × {inv.get('qty') or 0:g} {inv.get('unit') or ''} · HSN {inv.get('hsn') or 'not set'}"
+    if composition and inv["direction"] == "SALE":  # section 10(4) / rule 49: bill of supply, no tax
+        lines = [f"✅ *Logged: Bill of supply to {inv.get('party_name') or '?'}*",
+                 f"Bill {inv['invoice_no']} · {date.fromisoformat(inv['invoice_date']):%d %b %Y}", item,
+                 f"*Value ₹{inv['total']:,.2f}* · no GST (composition scheme, CGST Act section 10(4))"]
+    else:
+        lines = [f"✅ *Logged: {who}*", f"Bill {inv['invoice_no']} · {date.fromisoformat(inv['invoice_date']):%d %b %Y}",
+                 f"{item} @ {inv.get('rate'):g}%", f"Taxable ₹{inv['taxable_value']:,.2f} + {taxes}",
+                 f"*Total ₹{inv['total']:,.2f}*"]
+        if composition:
+            lines.append("ℹ️ No input tax credit on this purchase in the composition scheme (section 10(4)).")
     lines += [f"⚠️ {w['message_en']}" for w in warnings]
     verb = "ko bikri" if inv["direction"] == "SALE" else "se khareed"
     lines.append(f"\nHinglish: {inv.get('party_name')} {verb} ₹{inr(inv['total'])} ledger mein darj ho gayi.")
@@ -159,7 +175,10 @@ def validate_node(state: State) -> dict:
                                     "rate", "taxable_value", "cgst", "sgst", "igst", "total")}})}
     warnings = [i for i in idicts if i["severity"] == "WARN" or i["overridden"]]
     buttons = [{"id": f"eway:{iid}", "title": "Draft e-way bill"}] if any(i["code"] == "EWAY_REQUIRED" for i in idicts) else None
-    out = say(state, card(inv, warnings), buttons, meta={"invoice_id": iid, "kind": "card",
+    with SessionLocal() as s:
+        stock_line = repo.apply_stock(s, iid)
+    body = card(inv, warnings) + (f"\n{stock_line}" if stock_line else "")
+    out = say(state, body, buttons, meta={"invoice_id": iid, "kind": "card",
                                                          "seconds_to_log": round(time.time() - inv.get("t0", time.time()), 2)})
     return {**base, **out, "pending_approval": None}
 
@@ -174,6 +193,9 @@ def apply_decision(state: State) -> dict:
     d, q = state["decision"], state["pending_approval"]
     choice = "DISCARD" if d["decision"] == "REJECT" and d.get("choice") in (None, "", "REJECT") else d["choice"]
     inv, discarded = validator.apply_choice(state["extracted_invoice"], q, choice)
+    if inv.pop("create_party", False):
+        with SessionLocal() as s:
+            inv.update(repo.add_party(s, state["business_id"], inv))
     if discarded:
         with SessionLocal() as s:
             repo.save_invoice(s, state["business_id"], inv, "REJECTED", invoice_id=state["invoice_id"])

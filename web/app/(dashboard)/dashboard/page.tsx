@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useState } from "react";
-import { BIZ, get, inr, mediaUrl } from "@/lib/api";
+import { bizId, get, inr, mediaUrl } from "@/lib/api";
 import { Card, Chip, ErrorNote, Kpi, useData } from "@/components/ui";
 
 const DUE_LABEL: Record<string, string> = {
@@ -9,9 +9,9 @@ const DUE_LABEL: Record<string, string> = {
 };
 
 export default function Dashboard() {
-  const { data: d, error } = useData(() => get(`/businesses/${BIZ}/dashboard`), [], 5000);
-  const { data: ledger } = useData(() => get(`/businesses/${BIZ}/ledger`), [], 5000);
-  const { data: tds } = useData(() => get(`/tds/${BIZ}`), []);
+  const { data: d, error } = useData(() => get(`/businesses/${bizId()}/dashboard`), [], 5000);
+  const { data: ledger } = useData(() => get(`/businesses/${bizId()}/ledger`), [], 5000);
+  const { data: tds } = useData(() => get(`/tds/${bizId()}`), []);
   const [open, setOpen] = useState<number | null>(null);
   const [filter, setFilter] = useState("ALL");
   if (error) return <ErrorNote error={error} />;
@@ -49,7 +49,7 @@ export default function Dashboard() {
                 <Fragment key={i.id}>
                   <tr className="cursor-pointer border-t border-stone-100 hover:bg-stone-50" onClick={() => setOpen(open === i.id ? null : i.id)}>
                     <td className="py-1.5 whitespace-nowrap">{i.invoice_date}</td>
-                    <td className="whitespace-nowrap font-mono text-xs">{i.invoice_no}</td>
+                    <td className="whitespace-nowrap font-mono text-xs"><a href={`/invoice/${i.id}`} onClick={(e) => e.stopPropagation()} className="text-brand underline" title="View / print">{i.invoice_no}</a></td>
                     <td className="max-w-[180px] truncate">{i.party_name}</td>
                     <td>{i.direction === "SALE" ? "Sale" : "Purchase"}</td>
                     <td className="num text-right">{inr(i.taxable_value)}</td>

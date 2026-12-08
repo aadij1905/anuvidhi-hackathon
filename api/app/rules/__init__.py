@@ -38,14 +38,19 @@ def as_date(d) -> date:
 
 def run_all(inv: dict, business_state: str, existing: list[dict] = ()) -> list[Issue]:
     """Run every invoice-level rule. `inv` uses the canonical invoice dict keys (see agents/intake.py)."""
-    from . import arithmetic, duplicates, eway, gstin, hsn_rates, pos
+    from . import arithmetic, composition, duplicates, eway, gstin, hsn_rates, invoice_rules, pos
 
     issues: list[Issue] = []
     if inv.get("party_gstin"):
         issues += gstin.validate(inv["party_gstin"])
-    issues += hsn_rates.check(inv, business_state)
-    issues += pos.check(inv, business_state)
+    if inv.get("business_scheme") == "COMPOSITION" and inv.get("direction") == "SALE":
+        issues += composition.check(inv, business_state)  # no GST on its sales, so no rate check either
+    else:
+        issues += hsn_rates.check(inv, business_state)
+    if inv.get("business_scheme") != "COMPOSITION" or inv.get("direction") != "SALE":
+        issues += pos.check(inv, business_state)
     issues += arithmetic.check(inv)
     issues += duplicates.check(inv, existing)
     issues += eway.check(inv, business_state)
+    issues += invoice_rules.check(inv)
     return issues

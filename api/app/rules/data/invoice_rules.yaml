@@ -1,0 +1,19 @@
+# Tax invoice / bill of supply contents. Values copied from the official text in data/legal/.
+invoice_no:
+  max_len: 16
+  allowed: "A-Z a-z 0-9 - /"
+  source: "CGST Rules rule 46(b) / 49(b): consecutive serial number not exceeding sixteen characters ... unique for a financial year"
+b2c_details_threshold:
+  value: 50000
+  source: "Rule 46(e): un-registered recipient and value of the taxable supply is fifty thousand rupees or more"
+# 78/2020-Central Tax (amends 12/2017-CT), from 01-04-2021: Table + proviso (up to rupees five crores: 4 digits,
+# may be omitted for unregistered recipients; more than five crores: 6 digits)
+hsn_digits:
+  - {turnover_up_to: 50000000, digits: 4, b2c_optional: true}
+  - {turnover_up_to: null, digits: 6, b2c_optional: false}
+# E-invoicing (rule 48(4)): 13/2020-Central Tax as amended by 10/2023-Central Tax ("ten crore rupees" -> "five crore
+# rupees" from 01-08-2023). 04/2026-Central Tax widens the covered supplies from 01-01-2027 (exports, reverse charge
+# from unregistered persons, import of services); those are not tracked by this app.
+e_invoice:
+  turnover_exceeds: 50000000
+  from: 2023-08-01

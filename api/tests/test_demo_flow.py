@@ -35,12 +35,12 @@ def test_1_voice_note_logs_sale(chat):
     assert "Logged: Sale to Sharma Traders" in text(out) and "Total ₹18,000.00" in text(out)
 
 
-def test_2_obsolete_slab_one_tap_fix(chat):
+def test_2_old_rate_one_tap_fix(chat):
     c, send, tap = chat
-    out = send(type="image", media_uri="seed/invoices/demo_f1_obsolete.png")
-    assert "12% slab no longer exists" in text(out)
-    out = tap(out, "Fix to 5%")
-    assert "@ 5%" in text(out) and "IGST ₹2,800.00" in text(out)
+    out = send(type="image", media_uri="seed/invoices/demo_f1_old_rate.png")
+    assert "Billed 28% but HSN 2523" in text(out) and "9/2025-CT(Rate) Sch II S.No. 9" in text(out)
+    out = tap(out, "Fix to 18%")
+    assert "Purchase from Punjab Cement Agencies" in text(out) and "@ 18%" in text(out)
 
 
 def test_3_invalid_gstin_and_duplicate(chat):
@@ -123,3 +123,46 @@ def test_notice_explainer_dated_and_fallback(chat):
                                            "txn_date": "2026-06-01"}).json()
     assert all(x["section"] != "Rule 36(4)" for x in new["citations"])
     assert c.post("/notices/explain", json={"text": "cricket score today"}).json()["fallback"]
+
+
+def test_voice_note_without_bill_gets_a_reply_not_an_invoice(chat, monkeypatch):
+    from app.agents import intake
+
+    c, send, _ = chat
+    before = len(c.get("/businesses/1/ledger").json())
+    monkeypatch.setattr(intake, "extract_voice", lambda audio, fn: ("Hello, hello, hello.", intake.Extraction()))
+    out = send(type="audio", media_uri="seed/voice/sharma_cement.wav", filename="hello.wav")
+    assert "couldn't find a bill" in text(out) and "Hello, hello, hello." in text(out)
+    assert len(c.get("/businesses/1/ledger").json()) == before
+
+
+def test_unknown_party_is_added_on_owner_confirmation(chat, monkeypatch):
+    from app.agents import intake
+
+    c, send, tap = chat
+    ext = intake.Extraction(direction="SALE", party_name="Mehra ji", description="cement", qty=10, unit="BAG",
+                            total=5000)
+    monkeypatch.setattr(intake, "extract_text", lambda text: ext)
+    out = send(type="text", text="Mehra ji ko 10 bori cement bheja, 5 hazaar ka bill")
+    assert 'Who is "Mehra ji"? Pick one, or add as new.' in text(out)  # close to "Mehta Constructions"
+    assert [b["title"] for b in out[-1]["buttons"]] == ["Mehta Constructions", "➕ New customer"]
+    out = tap(out, "➕ New customer")
+    assert "Logged: Sale to Mehra" in text(out) and "Total ₹5,000.00" in text(out)
+    out = send(type="text", text="Mehra ji ko 10 bori cement bheja, 5 hazaar ka bill")  # now known: no question
+    assert "Logged: Sale to Mehra" in text(out)
+
+
+def test_goods_without_hsn_get_a_suggestion_the_owner_confirms(chat, monkeypatch):
+    from app.agents import intake
+
+    c, send, tap = chat
+    ext = intake.Extraction(direction="SALE", party_name="Sharma ji", description="foundation blush", qty=9, total=5000)
+    monkeypatch.setattr(intake, "extract_text", lambda text: ext)
+    monkeypatch.setattr(intake, "suggest_hsn", lambda d: "3304")
+    out = send(type="text", text="Sharma ji ko 9 foundation blush bheje, 5k ka bill")
+    t = text(out)
+    assert "I think foundation blush is HSN 3304" in t and "9/2025-CT(Rate) Sch II S.No. 61" in t
+    assert [b["title"] for b in out[-1]["buttons"]] == ["It's 0%", "It's 5%", "It's 18%"]
+    out = tap(out, "It's 18%")
+    assert "Logged: Sale to Sharma Traders" in text(out) and "HSN 3304 @ 18%" in text(out)
+    assert "Total ₹5,000.00" in text(out)

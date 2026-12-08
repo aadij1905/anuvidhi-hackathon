@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+import { SessionBox } from "@/components/session";
 
 export const metadata: Metadata = { title: "Anuviddhi", description: "WhatsApp-first GST compliance assistant" };
 
 const NAV = [
   ["/simulator", "💬 WhatsApp simulator"],
+  ["/products", "📦 Products & stock"],
   ["/dashboard", "📊 Dashboard"],
   ["/approvals", "✅ Approvals"],
   ["/reconciliation", "🔁 Reconciliation"],
@@ -20,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <div className="flex min-h-screen flex-col md:flex-row">
-          <aside className="bg-brand-dark text-white md:w-60 md:shrink-0">
+          <aside className="bg-brand-dark text-white md:w-60 md:shrink-0 print:hidden">
             <div className="px-5 py-4">
               <div className="text-xl font-bold tracking-tight">Anuviddhi</div>
               <div className="text-xs text-brand-light/80">GST on WhatsApp · CA portal</div>
@@ -32,9 +34,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </Link>
               ))}
             </nav>
-            <div className="hidden px-5 pb-4 text-xs text-brand-light/70 md:block">Gupta Hardware &amp; Cement<br />Ludhiana · QRMP</div>
+            <SessionBox />
           </aside>
-          <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
+          <main className="min-w-0 flex-1 p-4 md:p-6 print:p-0">{children}</main>
         </div>
       </body>
     </html>

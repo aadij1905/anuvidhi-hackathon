@@ -109,6 +109,125 @@
    "unit_price": 2200.0
   }
  },
+ "058c95ea479cede12a22a22ce5f790fa335f7f1e23ae954e476afd9d4715e1a7": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "03UWRFS4598V1Z0",
+   "buyer_name": "Sharma Traders",
+   "cess": null,
+   "cgst": 1089.48,
+   "description": "Fly Ash Bricks",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "total"
+    }
+   ],
+   "hsn": "6815",
+   "igst": 0.0,
+   "invoice_date": "2026-11-01",
+   "invoice_no": "GHC/26-27/0128",
+   "party_name": null,
+   "place_of_supply": "03",
+   "qty": 2594,
+   "rate": 12.0,
+   "seller_gstin": "03UDAPG5506H1ZM",
+   "seller_name": "Gupta Hardware & Cement",
+   "sgst": 1089.48,
+   "taxable_value": 18158.0,
+   "total": 20336.96,
+   "unit": "NOS",
+   "unit_price": 7
+  }
+ },
  "0687044c78f02354b1bf93c4a2e912494b8242ef578eecc38445645a5d32a36a": {
   "latency_ms": 5097,
   "source": "recorded",
@@ -228,6 +347,125 @@
    "total": 25960.0,
    "unit": "LTR",
    "unit_price": 220.0
+  }
+ },
+ "0badaa25465ef0ed557d0242eaff8ae20d44d2361ed121b8dd2efdb254c8f1b3": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "09IVPCS4510R1Z6",
+   "buyer_name": "Saharanpur Traders",
+   "cess": null,
+   "cgst": 0.0,
+   "description": "Fly Ash Bricks",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "total"
+    }
+   ],
+   "hsn": "6815",
+   "igst": 6839.28,
+   "invoice_date": "2026-10-20",
+   "invoice_no": "GHC/26-27/0120",
+   "party_name": null,
+   "place_of_supply": "09",
+   "qty": 8142,
+   "rate": 12.0,
+   "seller_gstin": "03UDAPG5506H1ZM",
+   "seller_name": "Gupta Hardware & Cement",
+   "sgst": 0.0,
+   "taxable_value": 56994.0,
+   "total": 63833.28,
+   "unit": "NOS",
+   "unit_price": 7
   }
  },
  "12c4dfcf6913e9ca8f1f80adea6ac1bdf1e47546e82ff271f44464922e0ef6fc": {
@@ -637,6 +875,71 @@
    "total": 41819.2,
    "unit": "KGS",
    "unit_price": 80.0
+  }
+ },
+ "20421b2a36b6573cf8d27ef9a5f8b18c0f7d448e9c397456a9b49c79ed8c51e3": {
+  "latency_ms": 3272,
+  "source": "recorded",
+  "task": "extract_voice",
+  "value": {
+   "buyer_gstin": "",
+   "buyer_name": "",
+   "cess": null,
+   "cgst": null,
+   "description": "foundation blush",
+   "direction": "SALE",
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.95,
+     "field": "direction"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.95,
+     "field": "party_name"
+    },
+    {
+     "alternatives": [
+      "foundation",
+      "blush"
+     ],
+     "confidence": 0.6,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.8,
+     "field": "qty"
+    },
+    {
+     "alternatives": [
+      "BOX"
+     ],
+     "confidence": 0.5,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "total"
+    }
+   ],
+   "hsn": "",
+   "igst": null,
+   "invoice_date": "",
+   "invoice_no": "",
+   "party_name": "Mehra ji",
+   "place_of_supply": "",
+   "qty": 9.0,
+   "rate": null,
+   "seller_gstin": "",
+   "seller_name": "",
+   "sgst": null,
+   "taxable_value": null,
+   "total": 5000.0,
+   "unit": "NOS",
+   "unit_price": null
   }
  },
  "20ad108aaefdb158172efd46949601089c1b829149700705f4329b5f46f33145": {
@@ -1082,6 +1385,78 @@
    "unit_price": null
   }
  },
+ "2ad36135cf81200154c481beb783d5219cf39df053d05e4b650c33040d01f301": {
+  "latency_ms": 940,
+  "source": "recorded",
+  "task": "route",
+  "value": {
+   "intent": "LOG_INVOICE"
+  }
+ },
+ "2d024fb7e41bcf9c5149781b42c2a6a30d62a437f0f565803973fe9d74d74056": {
+  "latency_ms": 2361,
+  "source": "recorded",
+  "task": "extract_voice",
+  "value": {
+   "buyer_gstin": "",
+   "buyer_name": "",
+   "cess": null,
+   "cgst": null,
+   "description": "foundation blush",
+   "direction": "SALE",
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "direction"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.95,
+     "field": "party_name"
+    },
+    {
+     "alternatives": [
+      "foundation brush"
+     ],
+     "confidence": 0.6,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.85,
+     "field": "qty"
+    },
+    {
+     "alternatives": [
+      "BOX"
+     ],
+     "confidence": 0.6,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "total"
+    }
+   ],
+   "hsn": "",
+   "igst": null,
+   "invoice_date": "",
+   "invoice_no": "",
+   "party_name": "Sharma ji",
+   "place_of_supply": "",
+   "qty": 9.0,
+   "rate": null,
+   "seller_gstin": "",
+   "seller_name": "",
+   "sgst": null,
+   "taxable_value": null,
+   "total": 5000.0,
+   "unit": "NOS",
+   "unit_price": null
+  }
+ },
  "3014514c507696e8096624371f2190418955cac8b54a2ce257a68da46b7262b1": {
   "latency_ms": 5296,
   "source": "recorded",
@@ -1192,6 +1567,125 @@
    "total": 5534.56,
    "unit": "NOS",
    "unit_price": 7.0
+  }
+ },
+ "320cecec95223181930463ee4316d863605e74b4c057866be3e4272d23488122": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "03UDAPG5506H1ZM",
+   "buyer_name": "Gupta Hardware & Cement",
+   "cess": null,
+   "cgst": 0.0,
+   "description": "Fly Ash Bricks",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "total"
+    }
+   ],
+   "hsn": "6815",
+   "igst": 1688.4,
+   "invoice_date": "2026-11-04",
+   "invoice_no": "HBU/767",
+   "party_name": null,
+   "place_of_supply": "03",
+   "qty": 2010,
+   "rate": 12.0,
+   "seller_gstin": "06MIOCH6977F1Z8",
+   "seller_name": "Haryana Brick Udyog",
+   "sgst": 0.0,
+   "taxable_value": 14070.0,
+   "total": 15758.4,
+   "unit": "NOS",
+   "unit_price": 7
   }
  },
  "32d371a8c749dd8d70cc5bbe49fcacda3a07affde8d4dbf0d9b192a25c7860f1": {
@@ -1649,6 +2143,50 @@
    "unit_price": 450.0
   }
  },
+ "3ea7e70c5c02c16cf103801ec52ed0249a9de9c1f2d79a75b6da6d5f1c3ca8d3": {
+  "source": "fixture",
+  "task": "extract_voice",
+  "value": {
+   "description": "sariya",
+   "direction": "SALE",
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "direction"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "party_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "total"
+    }
+   ],
+   "party_name": "Dhillon Contractors",
+   "qty": 500,
+   "total": 37000,
+   "unit": "KGS"
+  }
+ },
  "40c002548e279dca28a897e9c9c8d11ce50dcaf29d77651e2d615117fdc257a5": {
   "latency_ms": 3658,
   "source": "recorded",
@@ -1764,6 +2302,125 @@
    "unit_price": 1400.0
   }
  },
+ "4107acd27f4535aff58c805e1d9890377087216397f462f63277462a2a9464b6": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "07RYXCD4295W1ZA",
+   "buyer_name": "Delhi Homes Pvt Ltd",
+   "cess": null,
+   "cgst": 0.0,
+   "description": "Door Lock",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "total"
+    }
+   ],
+   "hsn": "8301",
+   "igst": 16128.0,
+   "invoice_date": "2026-11-06",
+   "invoice_no": "GHC/26-27/0130",
+   "party_name": null,
+   "place_of_supply": "07",
+   "qty": 256,
+   "rate": 18.0,
+   "seller_gstin": "03UDAPG5506H1ZM",
+   "seller_name": "Gupta Hardware & Cement",
+   "sgst": 0.0,
+   "taxable_value": 89600.0,
+   "total": 105728.0,
+   "unit": "NOS",
+   "unit_price": 350
+  }
+ },
  "421f3d4e3d6776bc6a02427b0444010189a5ecbdee6c6f19c4a0ab95f59f5fef": {
   "latency_ms": 4396,
   "source": "recorded",
@@ -1874,6 +2531,125 @@
   "source": "recorded",
   "task": "asr",
   "value": "Gill Builders ko paanch sau fly ash eint bheji, saintis sau rupaye."
+ },
+ "44c2ae7b52f1e4130edbb7bab7f3d4246bc0949985e9687960cb67260d6069ad": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "03CYBFA2796E1ZF",
+   "buyer_name": "Arora Interiors",
+   "cess": null,
+   "cgst": 7375.86,
+   "description": "Copper Wire 1.5 sq mm",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "total"
+    }
+   ],
+   "hsn": "8544",
+   "igst": 0.0,
+   "invoice_date": "2026-10-17",
+   "invoice_no": "GHC/26-27/0118",
+   "party_name": null,
+   "place_of_supply": "03",
+   "qty": 4553,
+   "rate": 18.0,
+   "seller_gstin": "03UDAPG5506H1ZM",
+   "seller_name": "Gupta Hardware & Cement",
+   "sgst": 7375.86,
+   "taxable_value": 81954.0,
+   "total": 96705.72,
+   "unit": "MTR",
+   "unit_price": 18
+  }
  },
  "480a03d14c2ef80369f18cc142a064b22589c7c7fe31188f1e4484ec56c9f57d": {
   "latency_ms": 4493,
@@ -2212,6 +2988,14 @@
    "unit_price": null
   }
  },
+ "4f334c67e681997f3b3456c457fb648726f5a19b79337d93727b37d72d49bb0a": {
+  "latency_ms": 2200,
+  "source": "recorded",
+  "task": "route",
+  "value": {
+   "intent": "SMALLTALK"
+  }
+ },
  "5029de5623dc13bc50af75703c52f2f091719bc7145a9344a0a57e468a156853": {
   "latency_ms": 3027,
   "source": "recorded",
@@ -2507,6 +3291,35 @@
    "unit_price": 520.0
   }
  },
+ "586bab4b62387fa4d430bc8de472987ae70b31aded2cdcea0e3c5228b591e590": {
+  "latency_ms": 3575,
+  "source": "recorded",
+  "task": "extract_voice",
+  "value": {
+   "buyer_gstin": "",
+   "buyer_name": "",
+   "cess": null,
+   "cgst": null,
+   "description": "",
+   "direction": "",
+   "field_confidence": [],
+   "hsn": "",
+   "igst": null,
+   "invoice_date": "",
+   "invoice_no": "",
+   "party_name": "",
+   "place_of_supply": "",
+   "qty": null,
+   "rate": null,
+   "seller_gstin": "",
+   "seller_name": "",
+   "sgst": null,
+   "taxable_value": null,
+   "total": null,
+   "unit": "",
+   "unit_price": null
+  }
+ },
  "58c405ad5b5e91b1ef23a4be781580fbeb38ca74613383091afddb6caf9c3eca": {
   "latency_ms": 4269,
   "source": "recorded",
@@ -2692,6 +3505,149 @@
    "unit_price": null
   }
  },
+ "640e5ee852bb66b1a95976c41d9b5ea39d1214993e573994362f4872f9d33377": {
+  "latency_ms": 3056,
+  "source": "recorded",
+  "task": "extract_voice",
+  "value": {
+   "buyer_gstin": "",
+   "buyer_name": "",
+   "cess": null,
+   "cgst": null,
+   "description": "",
+   "direction": "",
+   "field_confidence": [],
+   "hsn": "",
+   "igst": null,
+   "invoice_date": "",
+   "invoice_no": "",
+   "party_name": "",
+   "place_of_supply": "",
+   "qty": null,
+   "rate": null,
+   "seller_gstin": "",
+   "seller_name": "",
+   "sgst": null,
+   "taxable_value": null,
+   "total": null,
+   "unit": "",
+   "unit_price": null
+  }
+ },
+ "64195551a8c09cd16f228bfc910ae00ed1ab66f9468f75753769b8cdd20b44f7": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": null,
+   "buyer_name": "Cash Sale",
+   "cess": null,
+   "cgst": 316.26,
+   "description": "Fly Ash Bricks",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "total"
+    }
+   ],
+   "hsn": "6815",
+   "igst": 0.0,
+   "invoice_date": "2026-10-10",
+   "invoice_no": "GHC/26-27/0110",
+   "party_name": null,
+   "place_of_supply": "03",
+   "qty": 753,
+   "rate": 12.0,
+   "seller_gstin": "03UDAPG5506H1ZM",
+   "seller_name": "Gupta Hardware & Cement",
+   "sgst": 316.26,
+   "taxable_value": 5271.0,
+   "total": 5903.52,
+   "unit": "NOS",
+   "unit_price": 7
+  }
+ },
  "64ad86cb75dd5b8437dca6b35d68f9662ae895118d503847e7cfd97950edf621": {
   "latency_ms": 484,
   "source": "recorded",
@@ -2806,6 +3762,169 @@
    "total": 42996.25,
    "unit": "KGS",
    "unit_price": 62.5
+  }
+ },
+ "676337e714ee5f73fc923fe5a95d60471bbe64a23674e395f5d316df777cd0e8": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "03TKPCB1319D1Z2",
+   "buyer_name": "Bajwa Builders",
+   "cess": null,
+   "cgst": 1517.46,
+   "description": "Fly Ash Bricks",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "total"
+    }
+   ],
+   "hsn": "6815",
+   "igst": 0.0,
+   "invoice_date": "2026-10-21",
+   "invoice_no": "GHC/26-27/0122",
+   "party_name": null,
+   "place_of_supply": "03",
+   "qty": 3613,
+   "rate": 12.0,
+   "seller_gstin": "03UDAPG5506H1ZM",
+   "seller_name": "Gupta Hardware & Cement",
+   "sgst": 1517.46,
+   "taxable_value": 25291.0,
+   "total": 28325.92,
+   "unit": "NOS",
+   "unit_price": 7
+  }
+ },
+ "6ca75560bd2e503dc7b28c6720f84d51eaf21926e21ced5a40fd6ec106345042": {
+  "source": "fixture",
+  "task": "extract_voice",
+  "value": {
+   "description": "pvc pipe",
+   "direction": "SALE",
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "direction"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "party_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "total"
+    }
+   ],
+   "party_name": "Mehta Constructions",
+   "qty": 100,
+   "total": 53000,
+   "unit": "NOS"
   }
  },
  "6e1d22d00d9d3d442a3a2c0da682ec2e5093bd0d396c27fd6caf02ac336d7899": {
@@ -3144,6 +4263,240 @@
    "total": 61360.0,
    "unit": "KGS",
    "unit_price": 62.5
+  }
+ },
+ "71f7bd541b216973957eeab50d6693b20a516249856299b0c498787edd4db5e4": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "03UDAPG5506H1ZM",
+   "buyer_name": "Gupta Hardware & Cement",
+   "cess": null,
+   "cgst": 0.0,
+   "description": "Ceramic Floor Tiles",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "total"
+    }
+   ],
+   "hsn": "6907",
+   "igst": 11793.6,
+   "invoice_date": "2026-10-30",
+   "invoice_no": "MCP/903",
+   "party_name": null,
+   "place_of_supply": "03",
+   "qty": 126,
+   "rate": 18.0,
+   "seller_gstin": "24KIEFM4527Y1ZQ",
+   "seller_name": "Morbi Ceramics Pvt Ltd",
+   "sgst": 0.0,
+   "taxable_value": 65520.0,
+   "total": 77313.6,
+   "unit": "BOX",
+   "unit_price": 520
+  }
+ },
+ "73ac30a6a4455607e3d5707e598ec104adbdad2dbe0cee28082f6782720e4d0d": {
+  "latency_ms": 5540,
+  "source": "recorded",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "03UDAPG5506H1ZM",
+   "buyer_name": "Gupta Hardware & Cement",
+   "cess": null,
+   "cgst": 10640.0,
+   "description": "OPC Cement 53 Grade (50kg)",
+   "direction": "",
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.99,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.95,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.95,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.99,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.95,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.99,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.99,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.99,
+     "field": "total"
+    }
+   ],
+   "hsn": "2523",
+   "igst": null,
+   "invoice_date": "2026-11-20",
+   "invoice_no": "PCA/1042",
+   "party_name": "",
+   "place_of_supply": "03",
+   "qty": 200.0,
+   "rate": 28.0,
+   "seller_gstin": "03EXDCP9935C1Z5",
+   "seller_name": "Punjab Cement Agencies",
+   "sgst": 10640.0,
+   "taxable_value": 76000.0,
+   "total": 97280.0,
+   "unit": "BAG",
+   "unit_price": 380.0
   }
  },
  "78beb5efc900cbbf24956b50604447b3c10cd623b880978335d605d501c77ae1": {
@@ -3836,6 +5189,12 @@
    "unit_price": 7.0
   }
  },
+ "8f22d927c8855b8f7843ddd65e6c45efdf0c50deac2a9cbf88ae636f614efae4": {
+  "latency_ms": 717,
+  "source": "recorded",
+  "task": "asr",
+  "value": "Hello hello hello."
+ },
  "8f8cdfca96d1a9cd9d9ae75c20a2aa81ec67e5f63c850d2a128efce0b350fcee": {
   "latency_ms": 10791,
   "source": "recorded",
@@ -3945,6 +5304,12 @@
    "unit": "NOS",
    "unit_price": 800.0
   }
+ },
+ "904fa46376d853cdbb137f57c8f7a5d1c72283b5ab2d7e1344b110c65d39c79e": {
+  "latency_ms": 855,
+  "source": "recorded",
+  "task": "asr",
+  "value": "Hello, hello, hello."
  },
  "91725902e9a42bcc6758d8f421253940d28e465c21315df993159d168acb8164": {
   "latency_ms": 3622,
@@ -4481,6 +5846,20 @@
    "unit_price": null
   }
  },
+ "9b88d7300e91fc209c84641a594ed41dcf769feab395003a983413775c67bbdf": {
+  "latency_ms": 7720,
+  "source": "recorded",
+  "task": "notice",
+  "value": {
+   "answer_en": "Officers stopped your vehicle and held the goods because no valid e-way bill was found. Goods worth over ₹50,000 need an e-way bill before moving [Rule 138]. Officers can check the vehicle, documents and goods [s.68]. Goods moving without a valid e-way bill can be detained with the vehicle. Release needs a penalty of 200% of tax payable, or 2% of value / ₹25,000 for exempt goods [s.129]. A notice must come within 7 days of detention [s.129]. The sources do not explain how to reply or what defences apply.",
+   "answer_hi": "Adhikari ne gaadi rokkar maal rok liya kyunki valid e-way bill nahi mila. ₹50,000 se zyada ke maal ke liye harkat se pehle e-way bill zaroori hai [Rule 138]. Adhikari gaadi, kagaz aur maal check kar sakte hain [s.68]. Bina valid e-way bill ke maal aur gaadi rok sakte hain. Chhudane ke liye 200% tax ke barabar penalty dena hota hai, ya exempt maal ke liye 2% / ₹25,000 [s.129]. Detention ke 7 din mein notice aana chahiye [s.129]. Jawab kaise dein ya kya bachav hai, yeh sources mein nahi hai.",
+   "cited_sections": [
+    "Rule 138",
+    "s.68",
+    "s.129"
+   ]
+  }
+ },
  "a40b1828f0c0f8371c726d2927ee0f05c623ec0ff7192da5bf9ebc25b987fa73": {
   "latency_ms": 4388,
   "source": "recorded",
@@ -4583,6 +5962,125 @@
    "total": 17523.0,
    "unit": "NOS",
    "unit_price": null
+  }
+ },
+ "a70c3ffff40475150817ba4632c4159889866ca5990a70f9ae71471fc7d4e13b": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "03CYBFA2796E1ZF",
+   "buyer_name": "Arora Interiors",
+   "cess": null,
+   "cgst": 6962.4,
+   "description": "Wire Nails",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "total"
+    }
+   ],
+   "hsn": "7317",
+   "igst": 0.0,
+   "invoice_date": "2026-10-06",
+   "invoice_no": "GHC/26-27/0103",
+   "party_name": null,
+   "place_of_supply": "03",
+   "qty": 967,
+   "rate": 18.0,
+   "seller_gstin": "03UDAPG5506H1ZM",
+   "seller_name": "Gupta Hardware & Cement",
+   "sgst": 6962.4,
+   "taxable_value": 77360.0,
+   "total": 91284.8,
+   "unit": "KGS",
+   "unit_price": 80
   }
  },
  "a72742e11e0d932d8e0d5696bb2b72b16e84c8e43bae184cc0ccea419bc87b5e": {
@@ -4878,6 +6376,50 @@
    "total": 18000.0,
    "unit": "BAG",
    "unit_price": null
+  }
+ },
+ "ab4528db3638e11020efc4fc99d7ac40647a8a2b71c0c5d4fe34a6ec5ee5c1f9": {
+  "source": "fixture",
+  "task": "extract_voice",
+  "value": {
+   "description": "cement",
+   "direction": "SALE",
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "direction"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "party_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "total"
+    }
+   ],
+   "party_name": "Sharma ji",
+   "qty": 40,
+   "total": 18000,
+   "unit": "BAG"
   }
  },
  "aba77370844e3c72858acd4f49721cab054192f224a6c14568f42a35249a9d76": {
@@ -5215,6 +6757,58 @@
    "total": 28084.0,
    "unit": "NOS",
    "unit_price": 1400.0
+  }
+ },
+ "b13fbda12825b83d364b1b55d461f612a2e7c8369d86353cb863a4af224a939a": {
+  "latency_ms": 2131,
+  "source": "recorded",
+  "task": "route",
+  "value": {
+   "intent": "LOG_INVOICE"
+  }
+ },
+ "b2a00a0c215d5ec8d6e4ba609c1004b2e6915e8eb91847c48d6327365b82b5a3": {
+  "source": "fixture",
+  "task": "extract_voice",
+  "value": {
+   "description": "paint",
+   "direction": "SALE",
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "direction"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "party_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "total"
+    }
+   ],
+   "party_name": "Kapoor Builders",
+   "qty": 30,
+   "total": 26000,
+   "unit": "LTR"
   }
  },
  "b3a5bb6309b670cfa27dfff0308c0981853660bd8cfdc0aedb93dab48c74fe44": {
@@ -6603,6 +8197,58 @@
    "unit_price": null
   }
  },
+ "e084aa6bfc52467f6286c32f5ad7666fe509ba04f8780147176410210a157f45": {
+  "latency_ms": 1202,
+  "source": "recorded",
+  "task": "route",
+  "value": {
+   "intent": "LOG_INVOICE"
+  }
+ },
+ "e217806cf80ba0fb2b2e2f1dcbf1073688e79d5c6b17f0ab3c4cb9c9692c41d4": {
+  "source": "fixture",
+  "task": "extract_voice",
+  "value": {
+   "description": "fly ash bricks",
+   "direction": "SALE",
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "direction"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "party_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.92,
+     "field": "total"
+    }
+   ],
+   "party_name": "Gill Builders",
+   "qty": 500,
+   "total": 3700,
+   "unit": "NOS"
+  }
+ },
  "e82835debfce5a4682c09031811b9eaef1358540d7579ffa8afbd5f0899d4c0f": {
   "latency_ms": 5909,
   "source": "recorded",
@@ -6814,6 +8460,187 @@
    "total": 27287.5,
    "unit": "KGS",
    "unit_price": null
+  }
+ },
+ "eab4211f26b020f80444387215f4ba0291f64acaa693cc41b07bc1ece89bfba7": {
+  "latency_ms": 2617,
+  "source": "recorded",
+  "task": "extract_voice",
+  "value": {
+   "buyer_gstin": "",
+   "buyer_name": "",
+   "cess": null,
+   "cgst": null,
+   "description": "ceiling fan",
+   "direction": "SALE",
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "direction"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.95,
+     "field": "party_name"
+    },
+    {
+     "alternatives": [
+      "ceiling fans"
+     ],
+     "confidence": 0.95,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.9,
+     "field": "total"
+    }
+   ],
+   "hsn": "",
+   "igst": null,
+   "invoice_date": "",
+   "invoice_no": "",
+   "party_name": "Verma ji",
+   "place_of_supply": "",
+   "qty": 4.0,
+   "rate": null,
+   "seller_gstin": "",
+   "seller_name": "",
+   "sgst": null,
+   "taxable_value": null,
+   "total": 10000.0,
+   "unit": "NOS",
+   "unit_price": null
+  }
+ },
+ "f0ae3cb2de16d6ff6a8fd1c6a2c334825e82c0be483ddcabb27c41170f6bf39d": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "03XRRCD5304X1ZA",
+   "buyer_name": "Dhillon Contractors",
+   "cess": null,
+   "cgst": 1338.54,
+   "description": "Fly Ash Bricks",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.97,
+     "field": "total"
+    }
+   ],
+   "hsn": "6815",
+   "igst": 0.0,
+   "invoice_date": "2026-10-22",
+   "invoice_no": "GHC/26-27/0123",
+   "party_name": null,
+   "place_of_supply": "03",
+   "qty": 3187,
+   "rate": 12.0,
+   "seller_gstin": "03UDAPG5506H1ZM",
+   "seller_name": "Gupta Hardware & Cement",
+   "sgst": 1338.54,
+   "taxable_value": 22309.0,
+   "total": 24986.08,
+   "unit": "NOS",
+   "unit_price": 7
   }
  },
  "f3e54064e7b1cadca65599b2066e3ddfe177b4c54cacad465c7c045c341584b6": {
@@ -7262,6 +9089,125 @@
    "total": 12685.0,
    "unit": "KGS",
    "unit_price": 62.5
+  }
+ },
+ "f87b2c7892af4c2b45be9024ce8d6f9466819a28f590e59d2cdb213990e66730": {
+  "source": "fixture",
+  "task": "extract_document",
+  "value": {
+   "buyer_gstin": "03MUOFG3340I1Z3",
+   "buyer_name": "Gill Builders",
+   "cess": null,
+   "cgst": 591.36,
+   "description": "Fly Ash Bricks",
+   "direction": null,
+   "field_confidence": [
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "seller_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "seller_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_name"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "buyer_gstin"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_no"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "invoice_date"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "place_of_supply"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "hsn"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "description"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "qty"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "unit_price"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "taxable_value"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "rate"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "cgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "sgst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "igst"
+    },
+    {
+     "alternatives": [],
+     "confidence": 0.98,
+     "field": "total"
+    }
+   ],
+   "hsn": "6815",
+   "igst": 0.0,
+   "invoice_date": "2026-10-21",
+   "invoice_no": "GHC/26-27/0121",
+   "party_name": null,
+   "place_of_supply": "03",
+   "qty": 1408,
+   "rate": 12.0,
+   "seller_gstin": "03UDAPG5506H1ZM",
+   "seller_name": "Gupta Hardware & Cement",
+   "sgst": 591.36,
+   "taxable_value": 9856.0,
+   "total": 11038.72,
+   "unit": "NOS",
+   "unit_price": 7
   }
  },
  "f94db4cb27e36d154aa312a8fc2a43f4b9f6fdb875654727f32ff85b70faee7f": {

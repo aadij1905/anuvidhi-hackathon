@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { decide, get, inr } from "@/lib/api";
+import { bizId, decide, get, inr } from "@/lib/api";
 import { Button, Card, Chip, ErrorNote, JsonView, useData } from "@/components/ui";
 
 function Trace({ id }: { id: number }) {
@@ -51,7 +51,7 @@ function Preview({ a }: { a: any }) {
 
 export default function Approvals() {
   const [status, setStatus] = useState("PENDING");
-  const { data, error, reload } = useData(() => get(`/approvals${status ? `?status=${status}` : ""}`), [status], 2500);
+  const { data, error, reload } = useData(() => get(`/approvals?business_id=${bizId()}${status ? `&status=${status}` : ""}`), [status], 2500);
   const [sel, setSel] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const act = async (id: number, d: "APPROVE" | "REJECT", choice?: string) => {

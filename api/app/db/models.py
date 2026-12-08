@@ -32,6 +32,28 @@ class Business(Base):
     filing_frequency: Mapped[str] = mapped_column(String(10), default="QRMP")
     phone: Mapped[str] = mapped_column(String(20), unique=True)
     ca_id: Mapped[int | None] = mapped_column(ForeignKey("ca.id"))
+    password_hash: Mapped[str | None] = mapped_column(String(200))  # demo login: store name + password
+    business_type: Mapped[str | None] = mapped_column(String(40))  # RETAIL | WHOLESALE | MANUFACTURER | FOOD | SERVICES ...
+    sub_type: Mapped[str | None] = mapped_column(String(80))  # e.g. "Electronics", "Salon"
+    scheme: Mapped[str] = mapped_column(String(12), default="REGULAR")  # REGULAR | COMPOSITION
+    annual_turnover: Mapped[float | None] = mapped_column(Float)
+    address: Mapped[str | None] = mapped_column(String(300))  # rule 46(a): supplier's address on every invoice  # owner's estimate in ₹; GST thresholds read it later
+
+    def to_dict(self) -> dict:
+        return {k: v for k, v in super().to_dict().items() if k != "password_hash"}
+
+
+class Product(Base):
+    """An owner's catalogue item: gives the bot the right HSN/unit and tracks stock."""
+    __tablename__ = "product"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business.id"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    hsn: Mapped[str | None] = mapped_column(String(10))
+    unit: Mapped[str | None] = mapped_column(String(10))
+    price: Mapped[float | None] = mapped_column(Float)
+    stock: Mapped[float] = mapped_column(Float, default=0)
+    low_stock: Mapped[float] = mapped_column(Float, default=0)  # warn when stock falls to this or below
 
 
 class Party(Base):
@@ -74,6 +96,8 @@ class Invoice(Base):
     status: Mapped[str] = mapped_column(String(25), default="DRAFT")
     field_confidence: Mapped[dict | None] = mapped_column(Json)
     validation_issues: Mapped[list | None] = mapped_column(Json)
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("product.id"))
+    stock_applied: Mapped[bool] = mapped_column(default=False)  # stock moved once, when the bill was logged
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 

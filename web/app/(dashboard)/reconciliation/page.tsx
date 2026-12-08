@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { BIZ, decide, get, inr, post } from "@/lib/api";
+import { bizId, decide, get, inr, post } from "@/lib/api";
 import { Button, Card, Chip, ErrorNote, Kpi, useData } from "@/components/ui";
 
 const CATS: [string, string][] = [
@@ -9,13 +9,13 @@ const CATS: [string, string][] = [
 ];
 
 export default function Reconciliation() {
-  const { data: dash } = useData(() => get(`/businesses/${BIZ}/dashboard`), []);
+  const { data: dash } = useData(() => get(`/businesses/${bizId()}/dashboard`), []);
   const period = dash?.period;
-  const { data, error, reload } = useData(() => (period ? get(`/recon/${BIZ}/${period}`) : Promise.resolve(null)), [period]);
-  const { data: pending, reload: reloadPending } = useData(() => get(`/approvals?status=PENDING`), [], 3000);
+  const { data, error, reload } = useData(() => (period ? get(`/recon/${bizId()}/${period}`) : Promise.resolve(null)), [period]);
+  const { data: pending, reload: reloadPending } = useData(() => get(`/approvals?status=PENDING&business_id=${bizId()}`), [], 3000);
   const [busy, setBusy] = useState(false);
   const nudge = pending?.find((a: any) => a.action_type === "SUPPLIER_NUDGE");
-  const run = async () => { setBusy(true); try { await post(`/recon/${BIZ}/${period}/run`); } finally { setBusy(false); reload(); reloadPending(); } };
+  const run = async () => { setBusy(true); try { await post(`/recon/${bizId()}/${period}/run`); } finally { setBusy(false); reload(); reloadPending(); } };
   const send = async () => { setBusy(true); try { await decide(nudge.id, "APPROVE", "SEND"); } finally { setBusy(false); reloadPending(); } };
   const s = data?.summary;
   return (

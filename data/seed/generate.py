@@ -95,10 +95,16 @@ def make_parties():
     return parties
 
 
+CHOSEN_ENTRY = {"7317": "9/2025-CT(Rate) Sch II S.No. 295"}  # where an HSN has entries at different rates
+
+
 def amounts(hsn, qty, d, intra, price=None):
     desc, unit, p = CATALOGUE[hsn]
     price = price or p
-    rate = hsn_rates.lookup(hsn, d)["rate"]
+    found = hsn_rates.lookup(hsn, d, desc)  # official table (data/legal); the description settles 6815
+    # 7317: "Wire Nails" are "Nails, tacks ... of iron or steel" (9/2025 Sch II S.No. 295), not "Animal shoe nails" (Sch I 412)
+    rate = found["rate"] if found["rate"] is not None else next(
+        e["rate"] for e in found["entries"] if e["ref"] == CHOSEN_ENTRY[hsn])
     return {"hsn": hsn, "description": desc, "qty": qty, "unit": unit, "unit_price": price, "rate": rate,
             "cess": 0.0, **arithmetic.split_tax(qty * price, rate, intra)}
 
@@ -155,9 +161,10 @@ def build_invoices(parties):
 
 
 DEMO = [  # bills sent during the live demo (not pre-loaded in the ledger)
-    {"key": "DEMO_F1_OBSOLETE", "planted": "F1", "style": "printed", "direction": "PURCHASE",
-     "supplier": "Haryana Brick Udyog", "invoice_no": "HBU/0932", "invoice_date": "2026-11-20", "hsn": "6815",
-     "qty": 8000, "billed_rate": 12, "expect": ["OBSOLETE_SLAB"]},
+    # F1: cement billed at 28% after GST 2.0; 9/2025-CT(Rate) Sch II S.No. 9 puts Portland cement at 9% CGST (18%)
+    {"key": "DEMO_F1_OLD_RATE", "planted": "F1", "style": "printed", "direction": "PURCHASE",
+     "supplier": "Punjab Cement Agencies", "invoice_no": "PCA/1042", "invoice_date": "2026-11-20", "hsn": "2523",
+     "qty": 200, "billed_rate": 28, "expect": ["RATE_MISMATCH"]},
     {"key": "DEMO_F2F3_GSTIN_DUP", "planted": "F2,F3", "style": "printed", "direction": "PURCHASE",
      "supplier": "Bansal Pipes & Fittings", "copy_of": "P_BANSAL_ORIG", "expect": ["INVALID_GSTIN", "DUPLICATE_INVOICE"]},
     {"key": "DEMO_F4_INTERSTATE", "planted": "F4", "style": "printed", "direction": "SALE",
@@ -411,7 +418,7 @@ def main():
             inv = {"direction": "PURCHASE", "invoice_no": spec["invoice_no"], "invoice_date": spec["invoice_date"],
                    "party_name": s["name"], "party_gstin": s["gstin"], "place_of_supply": BIZ_STATE,
                    **amounts(spec["hsn"], spec["qty"], d, s["state_code"] == BIZ_STATE)}
-            if spec.get("billed_rate"):  # F1: printed on a stale 12% template
+            if spec.get("billed_rate"):  # F1: printed on a stale pre-GST 2.0 template
                 inv.update(rate=spec["billed_rate"], **arithmetic.split_tax(inv["taxable_value"], spec["billed_rate"],
                                                                             s["state_code"] == BIZ_STATE))
         else:
