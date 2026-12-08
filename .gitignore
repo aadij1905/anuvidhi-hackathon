@@ -16,3 +16,4 @@ api/app/eval/eval_report.json
 .claude/settings.local.json
 *.tsbuildinfo
 .next-e2e/
+demo_backup.mp4

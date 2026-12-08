@@ -37,7 +37,7 @@
 
 ### A4. Demo script (5 minutes, matches slide 11)
 1. Owner sends voice note "Sharma ji ko 40 bori cement bheja, 18 hazaar ka bill" → confirmation card.
-2. Photo of a bill with **12% GST dated after 22 Sep 2025** → flagged obsolete slab → one-tap fix.
+2. Photo of a bill for **cement billed at 28% after 22 Sep 2025** → rate mismatch citing 9/2025-CT(Rate) (cement is 18%) → one-tap fix.
 3. Bill with **invalid GSTIN** and a **duplicate invoice number** → both caught.
 4. **Inter-state** sale billed as CGST+SGST → caught by POS validator, corrected to IGST.
 5. Weekly IMS digest → "₹6,840 ITC at risk from 2 suppliers" → owner approves nudge → graph resumes → WhatsApp reminder sent.
@@ -289,7 +289,7 @@ data/seed/generate.py must create, deterministically (fixed random seed):
 - gstr2b.json for the quarter where 2 suppliers' invoices are missing totalling exactly ₹6,840 ITC,
   plus 1 amount mismatch and 1 missing-in-books.
 - Planted failures (each must be caught):
-  F1 OBSOLETE_SLAB: 12% invoice dated after 2025-09-22
+  F1 RATE_MISMATCH: cement (HSN 2523) billed 28% after 2025-09-22; correct rate 18% (9/2025 Sch II S.No. 9). The original "12% fly ash = obsolete slab" premise was false, see DECISIONS.md
   F2 INVALID_GSTIN: one checksum-broken GSTIN
   F3 DUPLICATE_INVOICE: repeated invoice number from same supplier
   F4 POS_TAX_TYPE_MISMATCH: inter-state sale billed CGST+SGST

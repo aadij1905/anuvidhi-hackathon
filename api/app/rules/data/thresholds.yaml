@@ -1,4 +1,7 @@
-# VERIFY AGAINST OFFICIAL NOTIFICATIONS BEFORE DEMO
+# Checked 2026-12-09 against data/legal: e-way 50,000 and validity 200/20 km match CGST Rule 138(1) and 138(10)
+# (as amended by 94/2020-CT). Everything else is NOT in data/legal yet: Punjab intra-state limit (state notification),
+# late fees/caps (19/2021-CT, 20/2021-CT; Section 47's statutory ₹100/day is waived down by these), interest rate
+# (13/2017-CT under Section 50), due dates (QRMP notifications), time bar (Section 39(11), Finance Act 2023). VERIFY THOSE.
 eway:
   inter_state_threshold: 50000          # Rule 138: consignment value above which an e-way bill is needed
   intra_state_threshold:                # per-state overrides (state code -> INR); missing state = inter_state_threshold
