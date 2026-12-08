@@ -69,6 +69,8 @@ async def inbound(request: Request, background: BackgroundTasks):
     body = await request.json()
     for entry in body.get("entry", []):
         for change in entry.get("changes", []):
+            for s in change.get("value", {}).get("statuses", []):  # delivery receipts; failures carry Meta's reason
+                print(f"WA status {s.get('status')} to={s.get('recipient_id')} errors={s.get('errors')}", flush=True)
             for m in change.get("value", {}).get("messages", []):
                 background.add_task(_process, normalize(m))  # ack fast; dedupe by message id happens in handle_inbound
     return {"ok": True}
