@@ -10,6 +10,7 @@ from app.db.session import SessionLocal, init_db
 from app.rules import deadlines, run_all
 
 
+CA_PASSWORD = "ritu123"  # demo CA portal login: ritu.malhotra@example.com / this password (test value)
 DEMO_PASSWORD = "gupta123"  # demo login: store "Gupta Hardware & Cement" / this password (test value, not a secret)
 # ponytail: stock is counted in the product's unit; a bill in another unit ("30 dabbe" of paint in LTR) moves the
 # number as-is. Add unit conversion per product if owners mix units.
@@ -36,7 +37,7 @@ def reset() -> dict:
 
     build.reset_checkpoints()
     with SessionLocal() as s:
-        ca = CA(**ds["ca"])
+        ca = CA(**ds["ca"], password_hash=hash_password(CA_PASSWORD))
         s.add(ca)
         s.flush()
         b = ds["business"]
@@ -50,7 +51,8 @@ def reset() -> dict:
             s.add(Product(business_id=biz.id, name=name, hsn=hsn, unit=unit, price=price, stock=stock, low_stock=low))
         pid = {}
         for p in ds["parties"]:
-            row = Party(business_id=biz.id, **{k: p[k] for k in ("name", "gstin", "state_code", "phone", "is_supplier", "is_customer")})
+            row = Party(business_id=biz.id, **{k: p[k] for k in ("name", "gstin", "state_code", "phone", "is_supplier", "is_customer")},
+                        aliases=p.get("aliases"))
             s.add(row)
             s.flush()
             pid[p["name"]] = row.id

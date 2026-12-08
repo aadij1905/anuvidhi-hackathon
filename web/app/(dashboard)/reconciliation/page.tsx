@@ -21,7 +21,7 @@ export default function Reconciliation() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-brand-dark">ITC reconciliation · {dash?.period_label}</h1>
+        <h1>ITC reconciliation · {dash?.period_label}</h1>
         <div className="flex gap-2">
           <Button onClick={run} disabled={busy || !period} data-testid="run-recon">Run reconciliation</Button>
           <Button variant="accent" onClick={send} disabled={busy || !nudge} data-testid="send-nudges"

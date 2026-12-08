@@ -16,15 +16,25 @@ export default function Dashboard() {
   const [filter, setFilter] = useState("ALL");
   if (error) return <ErrorNote error={error} />;
   if (!d) return <div className="text-stone-500">Loading…</div>;
+  const unreg = d.business.scheme === "UNREGISTERED";
   const days = Math.round((new Date(d.next_due_date).getTime() - new Date(d.today).getTime()) / 86400000);
   const invs = (ledger?.invoices ?? []).filter((i: any) => filter === "ALL" || i.direction === filter || (filter === "ISSUES" && i.status !== "VALIDATED"));
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-brand-dark">{d.business.name}</h1>
-        <p className="text-sm text-stone-500">GSTIN {d.business.gstin} · {d.business.filing_frequency} · {d.period_label} ({d.period}) · today {d.today}</p>
+        <h1>{d.business.name}</h1>
+        <p className="text-sm text-stone-500">{unreg ? "Not GST-registered" : `GSTIN ${d.business.gstin} · ${d.business.filing_frequency}`} · {d.period_label} ({d.period}) · today {d.today}</p>
       </div>
+      {unreg ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Kpi label="Bills this period" value={d.invoices} sub={`${d.needs_attention} need attention`} testId="kpi-invoices" />
+          <Kpi label="Sales" value={inr(d.sales_total)} tone="good" />
+          <Kpi label="Purchases" value={inr(d.purchases_total)} />
+          <Kpi label="Turnover vs ₹20 lakh limit" value={d.annual_turnover == null ? "—" : `${Math.round((100 * d.annual_turnover) / d.registration_limit)}%`}
+            sub="registration due above it (CGST Act s.22(1))" tone={(d.annual_turnover ?? 0) > d.registration_limit ? "risk" : "default"} />
+        </div>
+      ) : (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Kpi label="Invoices this period" value={d.invoices} sub={`${d.needs_attention} need attention`} testId="kpi-invoices" />
         <Kpi label="ITC available (in 2B)" value={inr(d.itc_available)} tone="good" />
@@ -32,6 +42,7 @@ export default function Dashboard() {
         <Kpi label="Est. net GST payable" value={inr(d.net_payable)} sub={`output ${inr(d.output_tax)}`} />
         <Kpi label="Next due" value={`${days} days`} sub={`${DUE_LABEL[d.next_due] ?? d.next_due} · ${d.next_due_date}`} tone={days <= 3 ? "risk" : "default"} />
       </div>
+      )}
 
       <Card title="Ledger" right={
         <div className="flex gap-1 text-xs">
@@ -49,13 +60,13 @@ export default function Dashboard() {
                 <Fragment key={i.id}>
                   <tr className="cursor-pointer border-t border-stone-100 hover:bg-stone-50" onClick={() => setOpen(open === i.id ? null : i.id)}>
                     <td className="py-1.5 whitespace-nowrap">{i.invoice_date}</td>
-                    <td className="whitespace-nowrap font-mono text-xs"><a href={`/invoice/${i.id}`} onClick={(e) => e.stopPropagation()} className="text-brand underline" title="View / print">{i.invoice_no}</a></td>
+                    <td className="whitespace-nowrap font-mono text-xs"><a href={`/invoice/${i.id}`} onClick={(e) => e.stopPropagation()} className="text-brand hover:underline" title="View / print">{i.invoice_no}</a></td>
                     <td className="max-w-[180px] truncate">{i.party_name}</td>
                     <td>{i.direction === "SALE" ? "Sale" : "Purchase"}</td>
                     <td className="num text-right">{inr(i.taxable_value)}</td>
                     <td className="num text-right">{inr(i.cgst + i.sgst + i.igst)}</td>
                     <td className="num text-right">{inr(i.total)}</td>
-                    <td className="text-xs text-stone-500">{i.source}</td>
+                    <td className="text-xs capitalize text-stone-500">{String(i.source ?? "").toLowerCase()}</td>
                     <td><Chip>{i.status}</Chip></td>
                     <td className="space-x-1">{(i.validation_issues ?? []).map((x: any) => <Chip key={x.code} tone={x.overridden ? "DRAFT" : x.severity}>{x.code}</Chip>)}</td>
                   </tr>

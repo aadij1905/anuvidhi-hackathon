@@ -95,6 +95,15 @@ See `.env.example`. The main ones:
 ## Accounts
 
 Open the web app and log in, or create an account. Demo business: **Gupta Hardware & Cement** / **gupta123**.
+CA portal (**I'm a CA** tab): **ritu.malhotra@example.com** / **ritu123**. It opens `/clients` with every business that named
+that CA's email at sign-up, and **Open** switches all pages to that client.
+Businesses without a GSTIN pick **Not registered** and their state: sales carry no GST (CGST Act s.32(1)), there are no
+returns or ITC, inter-State sales are flagged (s.24(i)), and the dashboard tracks turnover against ₹20 lakh (s.22(1)).
+
+Every API route except health, login/sign-up, the WhatsApp/Twilio webhooks, samples and the eval report needs the
+signed token login returns (`Authorization: Bearer …`; media takes `?t=`). Owners see only their business, a CA only
+their clients, and only the demo shop or its CA can call `/demo/reset` (open on an empty database so it can be seeded).
+`SESSION_SECRET` signs tokens; without it one is generated in the runtime dir.
 Sign-up asks for the business name, password, the owner's WhatsApp number, business type (retail, wholesale,
 manufacturer, restaurant, services or other, plus a sub-type), GSTIN (the state comes from its first two digits),
 GST scheme, approximate turnover and, optionally, products with HSN, unit, price and opening stock.
@@ -126,13 +135,12 @@ Also try `/notices` (dated RAG with citations and a “check with your CA” fal
 - Step 6 (smudged receipt) relies on the vision model *reporting* low confidence on the smudged total. Check the F5 row on `/eval` after recording.
 - Rates, thresholds, due dates, TDS sections and the KB summaries are best-effort and marked **VERIFY BEFORE DEMO**. Have a CA check `rates.yaml`, `thresholds.yaml`, `tds_mapper.py` and `kb/cgst_summaries.md`.
 - One HSN line per invoice. Multi-line bills need an `invoice_line` table.
-- Demo login only: store name + password (scrypt-hashed), and the web keeps the business id in the browser. The API routes are not locked to a session, so don't expose it publicly. One process-wide lock serializes graph steps.
+- Logins are store name / CA email + password (scrypt-hashed) with a 7-day signed token; there is no password reset, rate limiting or token revocation yet. Media files need a login but are not checked per business. One process-wide lock serializes graph steps.
 - Stock is counted in each product's own unit; a bill in a different unit moves the number as-is.
 - GST rates cover **goods** from 22-09-2025 onwards, built from the official notifications in `data/legal/` (9/2025, 10/2025, 14/2025-CT(Rate) and amendments to 03/2026). Services rates, older bills and special concessional notifications are not loaded; those bills say "rate not checked".
 - Composition dealers: bills of supply, no tax on sales, eligibility at sign-up. Their returns (not GSTR-1/3B) are not prepared yet.
 - WhatsApp: supplier reminders outside the 24-hour window need the approved template from SETUP.md Part 6. Media types beyond image/PDF/audio are ignored. Messages from unknown numbers get a polite acknowledgement and never run owner flows.
 - The GSTR JSON follows the public offline-tool shape but is not validated against GSTN's schema. Only MockPortal exists, with no GSP sandbox.
-- No auth on the CA portal or API, so this is a demo only.
 - Docker Compose and the Postgres checkpointer path were written but not run in the build environment (no Docker there). The SQLite path is what the test suite and Playwright exercised.
 
 See `DECISIONS.md` for every judgement call and `CHANGELOG.md` for milestones.

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { bizId, decide, get, inr } from "@/lib/api";
-import { Button, Card, Chip, ErrorNote, JsonView, useData } from "@/components/ui";
+import { Button, Card, Chip, ErrorNote, JsonView, label, useData } from "@/components/ui";
 
 function Trace({ id }: { id: number }) {
   const { data: t } = useData(() => get(`/approvals/${id}/trace`), [id], 2000);
@@ -62,7 +62,7 @@ export default function Approvals() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-brand-dark">Approvals</h1>
+        <h1>Approvals</h1>
         <div className="flex gap-1 text-sm">{["PENDING", "APPROVED", "REJECTED", ""].map((s) => (
           <button key={s} onClick={() => setStatus(s)} className={`rounded-full px-3 py-1 ${status === s ? "bg-brand text-white" : "bg-stone-100"}`}>{s || "ALL"}</button>))}
         </div>
@@ -73,7 +73,7 @@ export default function Approvals() {
           {data?.length === 0 && <Card><div className="text-sm text-stone-500">Nothing here. Every external action (supplier messages, IMS, e-way, return filing) waits in this queue.</div></Card>}
           {data?.map((a: any) => (
             <Card key={a.id} className={sel === a.id ? "ring-2 ring-brand" : ""}
-              title={<span className="flex items-center gap-2">#{a.id} {a.action_type} <Chip>{a.status}</Chip></span>}
+              title={<span className="flex items-center gap-2">#{a.id} {label(a.action_type)} <Chip>{a.status}</Chip></span>}
               right={<button className="text-xs text-brand underline" onClick={() => setSel(a.id)}>graph trace</button>}>
               <p className="mb-2 whitespace-pre-wrap text-sm text-stone-700">{a.payload.question?.text_en?.slice(0, 400)}</p>
               <Preview a={a} />

@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Date, DateTime, Float, ForeignKey, Integer, String, Text, func
+from sqlalchemy import JSON, event, Date, DateTime, Float, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -21,6 +21,7 @@ class CA(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
     email: Mapped[str] = mapped_column(String(200))
+    password_hash: Mapped[str | None] = mapped_column(String(200))
 
 
 class Business(Base):
@@ -35,7 +36,7 @@ class Business(Base):
     password_hash: Mapped[str | None] = mapped_column(String(200))  # demo login: store name + password
     business_type: Mapped[str | None] = mapped_column(String(40))  # RETAIL | WHOLESALE | MANUFACTURER | FOOD | SERVICES ...
     sub_type: Mapped[str | None] = mapped_column(String(80))  # e.g. "Electronics", "Salon"
-    scheme: Mapped[str] = mapped_column(String(12), default="REGULAR")  # REGULAR | COMPOSITION
+    scheme: Mapped[str] = mapped_column(String(12), default="REGULAR")  # REGULAR | COMPOSITION | UNREGISTERED
     annual_turnover: Mapped[float | None] = mapped_column(Float)
     address: Mapped[str | None] = mapped_column(String(300))  # rule 46(a): supplier's address on every invoice  # owner's estimate in ₹; GST thresholds read it later
 
@@ -66,6 +67,7 @@ class Party(Base):
     phone: Mapped[str | None] = mapped_column(String(20))
     is_supplier: Mapped[bool] = mapped_column(default=False)
     is_customer: Mapped[bool] = mapped_column(default=False)
+    aliases: Mapped[list | None] = mapped_column(Json)  # what the owner calls them: ["Sharma ji"]
 
 
 class Invoice(Base):
@@ -183,6 +185,23 @@ class MessageLog(Base):
     meta: Mapped[dict | None] = mapped_column(Json)
     wa_message_id: Mapped[str | None] = mapped_column(String(100), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class AuditLog(Base):
+    """Append-only record of every human decision and every external action (portal, supplier message)."""
+    __tablename__ = "audit_log"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int | None] = mapped_column(ForeignKey("business.id"), index=True)
+    actor: Mapped[str] = mapped_column(String(50))  # owner:whatsapp | ca:portal | system
+    action: Mapped[str] = mapped_column(String(40))
+    detail: Mapped[dict | None] = mapped_column(Json)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+@event.listens_for(AuditLog, "before_update")
+@event.listens_for(AuditLog, "before_delete")
+def _immutable(*_):
+    raise ValueError("audit_log is append-only")
 
 
 class KbChunk(Base):

@@ -21,10 +21,16 @@ export function SessionBox() {
 
   if (!s) return null;
   return (
-    <div className="px-5 pb-4 text-xs text-brand-light/80">
-      <div className="font-semibold text-white">{s.name}</div>
-      <div>{[s.sub_type, s.scheme === "COMPOSITION" ? "Composition" : null].filter(Boolean).join(" · ")}</div>
-      <button onClick={() => { setSession(null); router.replace("/login"); }} className="mt-2 underline hover:text-white">Log out</button>
+    <div className="hidden items-center gap-3 border-t border-stone-200 px-5 py-4 md:flex">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-stone-100 text-xs font-semibold text-stone-600">
+        {s.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}
+      </span>
+      <div className="min-w-0 text-xs">
+        <div className="truncate font-medium text-stone-900" title={s.name}>{s.name}</div>
+        <div className="truncate text-stone-500">{s.ca ? `CA view · ${s.ca.name}` : [s.sub_type, s.scheme === "COMPOSITION" ? "Composition"
+          : s.scheme === "UNREGISTERED" ? "Not GST-registered" : null].filter(Boolean).join(" · ")}</div>
+        <button onClick={() => { setSession(null); router.replace("/login"); }} className="mt-0.5 text-stone-500 hover:text-brand">Log out</button>
+      </div>
     </div>
   );
 }

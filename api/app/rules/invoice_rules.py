@@ -16,7 +16,7 @@ def hsn_digits_required(turnover: float | None, b2c: bool) -> int:
     for row in table()["hsn_digits"]:
         if row["turnover_up_to"] is None or turnover <= row["turnover_up_to"]:
             return 0 if (b2c and row["b2c_optional"]) else row["digits"]
-    return 0
+    raise ValueError("invoice_rules.yaml: the last hsn_digits row must have turnover_up_to: null")  # pragma: no cover
 
 
 def check(inv: dict) -> list[Issue]:

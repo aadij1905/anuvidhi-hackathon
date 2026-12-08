@@ -3,7 +3,7 @@ from sqlalchemy import select
 
 from app.rules.deadlines import quarter_months
 
-from .models import Business, Gstr2bLine, Invoice, Party, Product
+from .models import AuditLog, Business, Gstr2bLine, Invoice, Party, Product
 
 INVOICE_FIELDS = {c.name for c in Invoice.__table__.columns} - {"id", "business_id", "created_at"}
 LIVE = ("VALIDATED", "APPROVED")
@@ -15,6 +15,10 @@ def business(s, business_id: int) -> dict:
 
 def parties(s, business_id: int) -> list[dict]:
     return [p.to_dict() for p in s.scalars(select(Party).where(Party.business_id == business_id))]
+
+
+def audit(s, business_id: int | None, actor: str, action: str, **detail) -> None:
+    s.add(AuditLog(business_id=business_id, actor=actor, action=action, detail=detail or None))
 
 
 def products(s, business_id: int) -> list[dict]:
@@ -47,7 +51,9 @@ def add_party(s, business_id: int, inv: dict) -> dict:
     name = HONORIFICS.sub("", inv["party_name"]).strip() or inv["party_name"]
     gstin = inv.get("party_gstin")
     state = (gstin or "")[:2] or inv.get("place_of_supply") or s.get(Business, business_id).state_code
+    spoken = inv["party_name"].strip()
     p = Party(business_id=business_id, name=name, gstin=gstin, state_code=state,
+              aliases=[spoken] if spoken.lower() != name.lower() else None,
               is_customer=inv.get("direction") == "SALE", is_supplier=inv.get("direction") != "SALE")
     s.add(p)
     s.commit()

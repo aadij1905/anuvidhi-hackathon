@@ -18,7 +18,7 @@ export default function Eval() {
   const { data: r, error } = useData(() => get("/eval/report"), []);
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-brand-dark">Evaluation</h1>
+      <h1>Evaluation</h1>
       {error && <ErrorNote error={error.includes("404") ? "No report yet: run `make eval`" : error} />}
       {r && (
         <>

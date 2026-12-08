@@ -17,7 +17,9 @@ logs:
 	docker compose logs -f api
 
 seed:          ## reset DB to the demo starting state
-	curl -fsS -X POST $(API)/demo/reset && echo
+	@T=$$(curl -sS -X POST $(API)/auth/login -H 'Content-Type: application/json' \
+	  -d '{"name":"Gupta Hardware & Cement","password":"gupta123"}' | sed -n 's/.*"token":"\([^"]*\)".*/\1/p'); \
+	curl -fsS -X POST -H "Authorization: Bearer $$T" $(API)/demo/reset && echo
 
 demo:          ## run the 7-step demo script in a real browser (Playwright, offline mode)
 	cd web && npx playwright install chromium && npx playwright test

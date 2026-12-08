@@ -2,7 +2,7 @@
 import json
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
@@ -31,10 +31,13 @@ class Inbound(BaseModel):
 
 
 @router.post("/inbound")
-def inbound(msg: Inbound, background: BackgroundTasks, db=Depends(get_db)):
-    biz = db.get(Business, msg.business_id) if msg.business_id else db.scalars(select(Business).order_by(Business.id)).first()
-    if biz is None:
+def inbound(msg: Inbound, background: BackgroundTasks, request: Request, db=Depends(get_db)):
+    bid = msg.business_id or min(request.state.allowed, default=None)
+    biz = bid and db.get(Business, bid)
+    if not biz:
         raise HTTPException(409, "No business yet: POST /demo/reset first")
+    if biz.id not in request.state.allowed:
+        raise HTTPException(403, "Not your business.")
     norm = {**msg.model_dump(exclude={"from_", "business_id"}), "channel": "SIMULATOR", "from": msg.from_ or biz.phone,
             "message_id": msg.message_id or f"sim-{uuid.uuid4().hex[:12]}"}
     background.add_task(handle_inbound, norm)
@@ -72,10 +75,10 @@ def samples():
 
 
 @router.get("/outbound")
-def outbound(since: int = 0, business_id: int | None = None, db=Depends(get_db)):
+def outbound(request: Request, since: int = 0, business_id: int | None = None, db=Depends(get_db)):
     if since and since > (db.scalar(select(func.max(MessageLog.id))) or 0):
         since = 0  # DB was reset under the client: resend everything (client sees ids restart and clears)
-    q = select(MessageLog).where(MessageLog.id > since)
+    q = select(MessageLog).where(MessageLog.id > since, MessageLog.business_id.in_(request.state.allowed))
     if business_id:
         q = q.where(MessageLog.business_id == business_id)
     rows = db.scalars(q.order_by(MessageLog.id)).all()

@@ -7,7 +7,7 @@ from pydantic import BaseModel, field_validator
 from rapidfuzz import fuzz, process, utils
 
 from app import asr, cache, config, llm
-from app.rules import arithmetic, gstin, hsn_rates
+from app.rules import NO_TAX_SCHEMES, arithmetic, gstin, hsn_rates
 from app.obs import event
 from app.rules.pos import is_intra_invoice
 
@@ -118,6 +118,10 @@ def resolve_party(name: str | None, gstin: str | None, parties: list[dict]) -> t
         for p in parties:
             if p["gstin"] and p["gstin"].upper() == gstin.upper():
                 return p, []
+    said = (name or "").strip().lower()
+    by_alias = [p for p in parties if said and said in (a.lower() for a in p.get("aliases") or [])]
+    if len(by_alias) == 1:
+        return by_alias[0], []
     q = HONORIFICS.sub("", name or "").strip()
     if not q:
         return None, []
@@ -170,7 +174,7 @@ def normalize(ext: Extraction, business: dict, parties: list[dict], existing: li
     if e["direction"]:
         direction, other_name, other_gstin = e["direction"], e["party_name"], None
     else:
-        is_sale = (e["seller_gstin"] or "").upper() == business["gstin"] or \
+        is_sale = (bool(business["gstin"]) and (e["seller_gstin"] or "").upper() == business["gstin"]) or \
             fuzz.WRatio(e["seller_name"] or "", business["name"]) >= 90
         direction = "SALE" if is_sale else "PURCHASE"
         other_name, other_gstin = (e["buyer_name"], e["buyer_gstin"]) if is_sale else (e["seller_name"], e["seller_gstin"])
@@ -251,7 +255,7 @@ def refresh(inv: dict, business: dict, parties: list[dict]) -> dict:
     rate = (entry["rate"] if entry["rate"] is not None else entry["rates"][-1]) if entry else 18
     inv["business_scheme"] = business.get("scheme") or "REGULAR"
     inv["business_turnover"] = business.get("annual_turnover")
-    if inv["business_scheme"] == "COMPOSITION" and inv.get("direction") == "SALE" and not inv.get("bill_states_taxes"):
-        rate = 0  # section 10(4): a composition dealer collects no tax; the bill is a bill of supply
+    if inv["business_scheme"] in NO_TAX_SCHEMES and inv.get("direction") == "SALE" and not inv.get("bill_states_taxes"):
+        rate = 0  # s.10(4) composition / s.32(1) unregistered: no tax collected on the sale
         inv["rate"] = 0
     return arithmetic.complete(inv, rate, is_intra_invoice(inv, business["state_code"]))

@@ -3,14 +3,14 @@ import { ReactNode, useEffect, useState } from "react";
 
 export function Card({ title, children, right, className = "" }: { title?: ReactNode; children: ReactNode; right?: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-stone-200 bg-white shadow-sm ${className}`}>
+    <section className={`rounded-xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] ${className}`}>
       {title && (
-        <header className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
-          <h2 className="font-semibold text-brand-dark">{title}</h2>
+        <header className="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-stone-900">{title}</h2>
           {right}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }
@@ -18,14 +18,14 @@ export function Card({ title, children, right, className = "" }: { title?: React
 export function Button({ children, onClick, variant = "primary", disabled, className = "", ...rest }:
   { children: ReactNode; onClick?: () => void; variant?: "primary" | "outline" | "accent" | "danger"; disabled?: boolean; className?: string; [k: string]: any }) {
   const styles = {
-    primary: "bg-brand text-white hover:bg-brand-dark",
-    outline: "border border-brand text-brand hover:bg-brand-light",
+    primary: "bg-brand text-white shadow-sm hover:bg-brand-dark",
+    outline: "border border-stone-300 bg-white text-stone-700 shadow-sm hover:bg-stone-50",
     accent: "bg-brand-accent text-white hover:opacity-90",
     danger: "border border-red-300 text-red-700 hover:bg-red-50",
   }[variant];
   return (
     <button {...rest} disabled={disabled} onClick={onClick}
-      className={`rounded-lg px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}>
+      className={`rounded-lg px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 ${styles} ${className}`}>
       {children}
     </button>
   );
@@ -38,15 +38,27 @@ const CHIP: Record<string, string> = {
   MISSING_IN_BOOKS: "bg-sky-100 text-sky-800", SUBMITTED: "bg-brand text-white", BLOCK: "bg-red-100 text-red-700", WARN: "bg-amber-100 text-amber-800",
 };
 
+/** "EWAY_REQUIRED" -> "E-way required", "MISSING_IN_2B" -> "Missing in 2B": codes stay in data, people read words. */
+export function label(code: string): string {
+  const s = code.replace(/_/g, " ").toLowerCase().replace(/\beway\b/g, "e-way").replace(/\b(gstin|itc|ims|pos|hsn|gstr|2b|3b|ca)\b/g, (w) => w.toUpperCase());
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 export function Chip({ children, tone }: { children: ReactNode; tone?: string }) {
-  return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${CHIP[tone ?? String(children)] ?? "bg-stone-100 text-stone-700"}`}>{children}</span>;
+  const raw = String(children);
+  return (
+    <span title={typeof children === "string" ? raw : undefined}
+      className={`inline-flex items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-black/5 ${CHIP[tone ?? raw] ?? "bg-stone-100 text-stone-700"}`}>
+      {typeof children === "string" && /^[A-Z0-9_]+$/.test(raw) ? label(raw) : children}
+    </span>
+  );
 }
 
 export function Kpi({ label, value, sub, tone = "default", testId }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "default" | "risk" | "good"; testId?: string }) {
   const color = tone === "risk" ? "text-brand-accent" : tone === "good" ? "text-brand" : "text-stone-900";
   return (
-    <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-sm" data-testid={testId}>
-      <div className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</div>
+    <div className="rounded-xl border border-stone-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]" data-testid={testId}>
+      <div className="text-xs font-medium text-stone-500">{label}</div>
       <div className={`num mt-1 text-2xl font-semibold ${color}`}>{value}</div>
       {sub && <div className="mt-1 text-xs text-stone-500">{sub}</div>}
     </div>
@@ -77,5 +89,5 @@ export function ErrorNote({ error }: { error: string | null }) {
 }
 
 export function JsonView({ value }: { value: unknown }) {
-  return <pre className="max-h-[480px] overflow-auto rounded-lg bg-stone-900 p-3 text-xs leading-relaxed text-lime-100">{JSON.stringify(value, null, 2)}</pre>;
+  return <pre className="max-h-[480px] overflow-auto rounded-lg bg-stone-950 p-4 font-mono text-xs leading-relaxed text-stone-200">{JSON.stringify(value, null, 2)}</pre>;
 }

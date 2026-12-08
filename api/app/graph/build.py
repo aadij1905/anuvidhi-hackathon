@@ -141,18 +141,22 @@ def intake_node(state: State) -> dict:
 def card(inv: dict, warnings: list) -> str:
     who = ("Sale to " if inv["direction"] == "SALE" else "Purchase from ") + (inv.get("party_name") or "?")
     taxes = (f"IGST ₹{inv['igst']:,.2f}" if inv.get("igst") else f"CGST ₹{inv['cgst']:,.2f} + SGST ₹{inv['sgst']:,.2f}")
-    composition = inv.get("business_scheme") == "COMPOSITION"
+    scheme = inv.get("business_scheme")
+    composition = scheme in ("COMPOSITION", "UNREGISTERED")
+    why = "not GST-registered, CGST Act section 32(1)" if scheme == "UNREGISTERED" else "composition scheme, CGST Act section 10(4)"
     item = f"{inv.get('description') or ''} × {inv.get('qty') or 0:g} {inv.get('unit') or ''} · HSN {inv.get('hsn') or 'not set'}"
     if composition and inv["direction"] == "SALE":  # section 10(4) / rule 49: bill of supply, no tax
         lines = [f"✅ *Logged: Bill of supply to {inv.get('party_name') or '?'}*",
                  f"Bill {inv['invoice_no']} · {date.fromisoformat(inv['invoice_date']):%d %b %Y}", item,
-                 f"*Value ₹{inv['total']:,.2f}* · no GST (composition scheme, CGST Act section 10(4))"]
+                 f"*Value ₹{inv['total']:,.2f}* · no GST ({why})"]
     else:
         lines = [f"✅ *Logged: {who}*", f"Bill {inv['invoice_no']} · {date.fromisoformat(inv['invoice_date']):%d %b %Y}",
                  f"{item} @ {inv.get('rate'):g}%", f"Taxable ₹{inv['taxable_value']:,.2f} + {taxes}",
                  f"*Total ₹{inv['total']:,.2f}*"]
-        if composition:
+        if scheme == "COMPOSITION":
             lines.append("ℹ️ No input tax credit on this purchase in the composition scheme (section 10(4)).")
+        elif scheme == "UNREGISTERED":
+            lines.append("ℹ️ GST paid on this purchase is a cost for you: input tax credit needs GST registration (section 16(1)).")
     lines += [f"⚠️ {w['message_en']}" for w in warnings]
     verb = "ko bikri" if inv["direction"] == "SALE" else "se khareed"
     lines.append(f"\nHinglish: {inv.get('party_name')} {verb} ₹{inr(inv['total'])} ledger mein darj ho gayi.")
@@ -211,7 +215,20 @@ def _recon(s, bid: int, period: str) -> tuple[list[dict], list[dict]]:
     return itc_reconciler.reconcile(books, lines, config.today()), lines
 
 
+def not_registered(state: State, node: str) -> dict | None:
+    """GST returns, ITC and IMS exist only for registered persons (CGST Act sections 16(1), 39)."""
+    with SessionLocal() as s:
+        if repo.business(s, state["business_id"])["scheme"] != "UNREGISTERED":
+            return None
+    return {**say(state, "ℹ️ Your business is not registered for GST, so there are no GST returns, ITC or IMS to handle. "
+                         "I keep your bills and stock, and tell you if registration becomes due.\n"
+                         "Hinglish: Aapka GST registration nahi hai, isliye return ya ITC ka kaam nahi hai."),
+            "pending_approval": None, "history": [node]}
+
+
 def reconcile_node(state: State) -> dict:
+    if (skip := not_registered(state, "itc_reconciler")):
+        return skip
     bid, period = state["business_id"], state["period"]
     with SessionLocal() as s:
         results, _ = _recon(s, bid, period)
@@ -245,6 +262,10 @@ def send_nudges(state: State) -> dict:
             n["party"], biz_name, ", ".join(n["invoices"]), f"₹{inr(n['itc'])}"]}
         ids += say(state, n["text"], to=n["phone"], meta={"kind": "supplier_nudge", "party": n["party"]},
                    template=tpl or None)["outbound_messages"]
+    with SessionLocal() as s:
+        repo.audit(s, state["business_id"], "system", "SUPPLIER_NUDGE_SENT", approval_id=d["approval_id"],
+                   parties=[n["party"] for n in nudges], invoices=[i for n in nudges for i in n["invoices"]])
+        s.commit()
     names = ", ".join(n["party"] for n in nudges)
     total = sum(n["itc"] for n in nudges)
     out = say(state, f"📤 Reminders sent to {names} for ₹{inr(total)} ITC.\nHinglish: {len(nudges)} suppliers ko reminder chala gaya.")
@@ -280,6 +301,7 @@ def push_ims(state: State) -> dict:
         res = get_adapter().push_ims_actions(biz["gstin"], a.payload["actions"])
         for act in a.payload["actions"]:
             s.get(Gstr2bLine, act["line_id"]).ims_action = act["action"]
+        repo.audit(s, state["business_id"], "system", "IMS_PUSHED", approval_id=d["approval_id"], result=res)
         s.commit()
     return {**say(state, f"✅ IMS updated (mock portal): {res['accepted']} accepted, {res['pending']} pending."),
             "history": ["push_ims"]}
@@ -287,6 +309,8 @@ def push_ims(state: State) -> dict:
 
 # ------------------------------------------------------------------ returns
 def returns_node(state: State) -> dict:
+    if (skip := not_registered(state, "return_preparer")):
+        return skip
     bid, period = state["business_id"], state["period"]
     with SessionLocal() as s:
         biz = repo.business(s, bid)
@@ -326,6 +350,7 @@ def submit_return(state: State) -> dict:
             res = adapter.submit_return(biz["gstin"], dr.type, return_preparer.ret_period(dr.period), dr.json)
             dr.status, dr.arn = "SUBMITTED", res["arn"]
             arns[dr.type] = res["arn"]
+        repo.audit(s, state["business_id"], "system", "RETURN_SUBMITTED", approval_id=d["approval_id"], arns=arns)
         s.commit()
     rd = state["return_drafts"]
     return {**say(state, f"✅ *Returns filed (MockPortal)*\nGSTR-1 ARN {arns['GSTR1']}\nGSTR-3B ARN {arns['GSTR3B']}\n"
@@ -374,6 +399,8 @@ def generate_eway(state: State) -> dict:
     with SessionLocal() as s:
         s.add(EwayBill(invoice_id=draft["invoice_id"], vehicle_no=draft["vehicle_no"], from_pin=draft["from_pin"],
                        to_pin=draft["to_pin"], distance_km=draft["distance_km"], valid_until=until, mock_ewb_no=res["ewb_no"]))
+        repo.audit(s, state["business_id"], "system", "EWAY_GENERATED", approval_id=d["approval_id"],
+                   invoice_no=draft["invoice_no"], ewb_no=res["ewb_no"])
         s.commit()
     return {**say(state, f"✅ E-way bill {res['ewb_no']} (mock) for {draft['invoice_no']}, valid till {until:%d %b %Y %H:%M}.\n"
                          f"Hinglish: E-way bill ban gaya, {until:%d %b} raat 12 baje tak valid."), "history": ["generate_eway"]}
@@ -408,6 +435,15 @@ def tax_summary(bid: int, period: str) -> dict:
 
 def query_node(state: State) -> dict:
     period = deadlines.period_of(config.today())
+    with SessionLocal() as s:
+        biz = repo.business(s, state["business_id"])
+        if biz["scheme"] == "UNREGISTERED":
+            sales = sum(i["total"] for i in repo.invoices(s, biz["id"], "SALE", repo.LIVE, period))
+            buys = sum(i["total"] for i in repo.invoices(s, biz["id"], "PURCHASE", repo.LIVE, period))
+            return {**say(state, f"📈 *{period_label(period)} so far*\nSales ₹{inr(sales)} · Purchases ₹{inr(buys)}\n"
+                                 f"Not GST-registered: registration is due once turnover in a financial year crosses "
+                                 f"₹20 lakh (CGST Act section 22(1)), or before any inter-State sale (section 24(i)).\n\n"
+                                 f"Hinglish: Bikri ₹{inr(sales)}, khareed ₹{inr(buys)}."), "history": ["query"]}
     t = tax_summary(state["business_id"], period)
     days = (date.fromisoformat(t["next_due_date"]) - config.today()).days
     body = (f"📈 *{period_label(period)} so far*\nSales ₹{inr(t['sales'])} · Output GST ₹{inr(t['output_tax'])}\n"
@@ -539,6 +575,7 @@ def resume(approval_id: int, decision: str, choice: str | None, decided_by: str)
         s.add(MessageLog(business_id=a.business_id, direction="IN", channel="PORTAL" if decided_by.startswith("ca") else "SYSTEM",
                          body=f"[{a.status}] {a.action_type} #{a.id} by {decided_by} ({choice})",
                          meta={"approval_id": a.id, "kind": "decision"}))
+        repo.audit(s, a.business_id, decided_by, f"{a.action_type}_{a.status}", approval_id=a.id, choice=choice)
         s.commit()
         tid = a.thread_id
     event("resume", approval_id=approval_id, decision=decision, choice=choice, decided_by=decided_by)

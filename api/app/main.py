@@ -3,13 +3,13 @@ import os
 from contextlib import asynccontextmanager
 from datetime import date
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from app import accounts, config
+from app import accounts, auth, config
 from app.agents import itc_reconciler, notice_explainer, tds_mapper
 from app.channels import simulator, twilio, whatsapp
 from app.db import repo
@@ -30,7 +30,7 @@ async def lifespan(_):
             from app.db.session import SessionLocal
 
             with SessionLocal() as s:
-                for b in s.scalars(select(Business)):
+                for b in s.scalars(select(Business).where(Business.scheme != "UNREGISTERED")):
                     build.start_job(b.id, "RECON")
 
         sched = BackgroundScheduler()
@@ -42,6 +42,7 @@ async def lifespan(_):
 
 
 app = FastAPI(title="Anuviddhi API", lifespan=lifespan)
+app.middleware("http")(auth.middleware)  # registered before CORS so CORS wraps it and 401s still carry CORS headers
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 app.include_router(whatsapp.router)
 app.include_router(twilio.router)
@@ -105,8 +106,29 @@ def _biz(db, business_id: int) -> Business:
 
 
 @app.get("/businesses")
-def businesses(db=Depends(get_db)):
-    return [b.to_dict() for b in db.scalars(select(Business))]
+def businesses(request: Request, db=Depends(get_db)):
+    return [b.to_dict() for b in db.scalars(select(Business).where(Business.id.in_(request.state.allowed)))]
+
+
+@app.get("/ca/clients")
+def ca_clients(request: Request, db=Depends(get_db)):
+    """The CA's practice view: every client's period at a glance, worst first."""
+    period = deadlines.period_of(config.today())
+    out = []
+    for b in db.scalars(select(Business).where(Business.id.in_(request.state.allowed)).order_by(Business.name)):
+        invs = repo.invoices(db, b.id, period=period)
+        row = {"business": b.to_dict(), "invoices": len(invs),
+               "needs_attention": sum(i["status"] in ("NEEDS_CLARIFICATION", "DRAFT") for i in invs),
+               "pending_approvals": len(db.scalars(select(Approval).where(Approval.business_id == b.id,
+                                                                          Approval.status == "PENDING")).all())}
+        if b.scheme == "REGULAR":
+            t = build.tax_summary(b.id, period)
+            row.update({k: t[k] for k in ("itc_at_risk", "net_payable", "next_due", "next_due_date")})
+            drafts = db.scalars(select(ReturnDraft).where(ReturnDraft.business_id == b.id, ReturnDraft.period == period)).all()
+            row["returns"] = "SUBMITTED" if any(d.status == "SUBMITTED" for d in drafts) else "DRAFT" if drafts else "NOT_STARTED"
+        out.append(row)
+    out.sort(key=lambda r: (-r["pending_approvals"] - r["needs_attention"], -(r.get("itc_at_risk") or 0)))
+    return {"period": period, "period_label": build.period_label(period), "clients": out}
 
 
 @app.get("/businesses/{business_id}/ledger")
@@ -120,8 +142,17 @@ def ledger(business_id: int, period: str | None = None, db=Depends(get_db)):
 def dashboard(business_id: int, period: str | None = None, db=Depends(get_db)):
     b = _biz(db, business_id)
     period = period or deadlines.period_of(config.today())
-    t = build.tax_summary(business_id, period)
     invs = repo.invoices(db, business_id, period=period)
+    if b.scheme == "UNREGISTERED":  # no GST: show trade totals instead of tax
+        live = [i for i in invs if i["status"] in repo.LIVE]
+        return {"business": b.to_dict(), "period": period, "period_label": build.period_label(period),
+                "today": config.today().isoformat(), "invoices": len(invs),
+                "needs_attention": sum(i["status"] in ("NEEDS_CLARIFICATION", "DRAFT") for i in invs),
+                "sales_total": sum(i["total"] for i in live if i["direction"] == "SALE"),
+                "purchases_total": sum(i["total"] for i in live if i["direction"] == "PURCHASE"),
+                "annual_turnover": b.annual_turnover, "registration_limit": accounts.REGISTRATION_TURNOVER,
+                "due_dates": {}, "pending_approvals": 0}
+    t = build.tax_summary(business_id, period)
     return {"business": b.to_dict(), "period": period, "period_label": build.period_label(period), "today": config.today().isoformat(),
             "invoices": len(invs), "needs_attention": sum(i["status"] in ("NEEDS_CLARIFICATION", "DRAFT") for i in invs),
             "itc_available": t["itc"], "itc_at_risk": t["itc_at_risk"], "net_payable": t["net_payable"],
@@ -132,17 +163,18 @@ def dashboard(business_id: int, period: str | None = None, db=Depends(get_db)):
 
 
 @app.get("/invoices/{invoice_id}")
-def invoice(invoice_id: int, db=Depends(get_db)):
+def invoice(invoice_id: int, request: Request, db=Depends(get_db)):
     inv = db.get(Invoice, invoice_id)
     if not inv:
         raise HTTPException(404)
+    auth.owns(request, inv.business_id)
     ewb = db.scalars(select(EwayBill).where(EwayBill.invoice_id == invoice_id)).first()
     return {**inv.to_dict(), "eway_bill": ewb and ewb.to_dict()}
 
 
 @app.get("/approvals")
-def approvals(status: str | None = None, business_id: int | None = None, db=Depends(get_db)):
-    q = select(Approval).order_by(Approval.id.desc())
+def approvals(request: Request, status: str | None = None, business_id: int | None = None, db=Depends(get_db)):
+    q = select(Approval).where(Approval.business_id.in_(request.state.allowed)).order_by(Approval.id.desc())
     if business_id:
         q = q.where(Approval.business_id == business_id)
     if status:
@@ -151,10 +183,11 @@ def approvals(status: str | None = None, business_id: int | None = None, db=Depe
 
 
 @app.get("/approvals/{approval_id}/trace")
-def approval_trace(approval_id: int, db=Depends(get_db)):
+def approval_trace(approval_id: int, request: Request, db=Depends(get_db)):
     a = db.get(Approval, approval_id)
     if not a:
         raise HTTPException(404)
+    auth.owns(request, a.business_id)
     return build.trace(a.thread_id)
 
 
@@ -165,10 +198,15 @@ class Decision(BaseModel):
 
 
 @app.post("/approvals/{approval_id}/decide")
-def decide(approval_id: int, d: Decision):
+def decide(approval_id: int, d: Decision, request: Request, db=Depends(get_db)):
     if d.decision not in ("APPROVE", "REJECT"):
         raise HTTPException(422, "decision must be APPROVE or REJECT")
-    return build.resume(approval_id, d.decision, d.choice, d.decided_by)
+    a = db.get(Approval, approval_id)
+    if not a:
+        raise HTTPException(404)
+    auth.owns(request, a.business_id)
+    kind, uid = request.state.who  # who decided comes from the login, not from the request body
+    return build.resume(approval_id, d.decision, d.choice, f"ca:{uid}" if kind == "ca" else "owner:portal")
 
 
 @app.post("/recon/{business_id}/{period}/run")
@@ -215,19 +253,21 @@ class EwayReq(BaseModel):
 
 
 @app.post("/eway/{invoice_id}/draft")
-def eway_draft(invoice_id: int, req: EwayReq, db=Depends(get_db)):
+def eway_draft(invoice_id: int, req: EwayReq, request: Request, db=Depends(get_db)):
     inv = db.get(Invoice, invoice_id)
     if not inv:
         raise HTTPException(404)
+    auth.owns(request, inv.business_id)
     return build.start_job(inv.business_id, "EWAY", eway={"invoice_id": invoice_id, "vehicle_no": req.vehicle_no.upper().replace(" ", ""),
                                                           "to_pin": req.to_pin})
 
 
 @app.get("/eway")
-def eway_list(business_id: int | None = None, db=Depends(get_db)):
-    q = select(EwayBill).order_by(EwayBill.id.desc())
+def eway_list(request: Request, business_id: int | None = None, db=Depends(get_db)):
+    q = (select(EwayBill).join(Invoice, Invoice.id == EwayBill.invoice_id)
+         .where(Invoice.business_id.in_(request.state.allowed)).order_by(EwayBill.id.desc()))
     if business_id:
-        q = q.join(Invoice, Invoice.id == EwayBill.invoice_id).where(Invoice.business_id == business_id)
+        q = q.where(Invoice.business_id == business_id)
     return [e.to_dict() for e in db.scalars(q)]
 
 

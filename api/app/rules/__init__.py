@@ -10,6 +10,9 @@ import yaml
 DATA = Path(__file__).parent / "data"
 
 
+NO_TAX_SCHEMES = ("COMPOSITION", "UNREGISTERED")  # sales carry no GST: s.10(4) / s.32(1)
+
+
 @dataclass
 class Issue:
     code: str
@@ -38,16 +41,16 @@ def as_date(d) -> date:
 
 def run_all(inv: dict, business_state: str, existing: list[dict] = ()) -> list[Issue]:
     """Run every invoice-level rule. `inv` uses the canonical invoice dict keys (see agents/intake.py)."""
-    from . import arithmetic, composition, duplicates, eway, gstin, hsn_rates, invoice_rules, pos
+    from . import arithmetic, composition, duplicates, eway, gstin, hsn_rates, invoice_rules, pos, unregistered
 
     issues: list[Issue] = []
     if inv.get("party_gstin"):
         issues += gstin.validate(inv["party_gstin"])
-    if inv.get("business_scheme") == "COMPOSITION" and inv.get("direction") == "SALE":
-        issues += composition.check(inv, business_state)  # no GST on its sales, so no rate check either
+    no_tax_sale = inv.get("business_scheme") in NO_TAX_SCHEMES and inv.get("direction") == "SALE"
+    if no_tax_sale:  # no GST on its sales, so no rate or CGST/IGST check either
+        issues += composition.check(inv, business_state) + unregistered.check(inv, business_state)
     else:
         issues += hsn_rates.check(inv, business_state)
-    if inv.get("business_scheme") != "COMPOSITION" or inv.get("direction") != "SALE":
         issues += pos.check(inv, business_state)
     issues += arithmetic.check(inv)
     issues += duplicates.check(inv, existing)

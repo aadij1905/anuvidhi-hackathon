@@ -28,7 +28,7 @@ export default function Eway() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-brand-dark">E-way bills</h1>
+      <h1>E-way bills</h1>
       <ErrorNote error={error} />
       {msg && <div className="rounded-lg bg-brand-light p-2 text-sm text-brand-dark">{msg}</div>}
       <Card title="Sales that need an e-way bill">

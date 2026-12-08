@@ -1,7 +1,41 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {"name": "api", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd api && DEMO_TODAY=2026-11-25 ENABLE_SCHEDULER=0 RUNTIME_DIR=/tmp/anuviddhi_runtime ~/.venvs/anuviddhi/bin/python -m uvicorn app.main:app --port 8000"], "port": 8000},
-    {"name": "web", "runtimeExecutable": "bash", "runtimeArgs": ["-c", "cd web && npm run dev"], "port": 3000}
+    {
+      "name": "api",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd api && DEMO_TODAY=2026-11-25 ENABLE_SCHEDULER=0 RUNTIME_DIR=/tmp/anuviddhi_runtime ~/.venvs/anuviddhi/bin/python -m uvicorn app.main:app --port 8000"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd web && npm run dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "api-e2e",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd api && DEMO_TODAY=2026-11-25 ENABLE_SCHEDULER=0 ANUVIDDHI_NO_DOTENV=1 DEMO_MODE=offline RUNTIME_DIR=/tmp/anuviddhi_e2e CORS_ORIGINS=http://localhost:3001 ~/.venvs/anuviddhi/bin/python -m uvicorn app.main:app --port 8001"
+      ],
+      "port": 8001
+    },
+    {
+      "name": "web-e2e",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd web && NEXT_DIST_DIR=.next-e2e NEXT_PUBLIC_API_URL=http://localhost:8001 npx next dev -p 3001"
+      ],
+      "port": 3001
+    }
   ]
 }

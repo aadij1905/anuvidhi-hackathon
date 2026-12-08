@@ -3,12 +3,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from tests.conftest import login_and_reset
 
 
 @pytest.fixture(scope="module")
 def chat():
     with TestClient(app) as c:
-        assert c.post("/demo/reset").json()["invoices"] == 60
+        assert login_and_reset(c)["invoices"] == 60
         state = {"since": 0}
 
         def send(**kw):
@@ -97,6 +98,17 @@ def test_7_ca_approves_returns(chat):
     assert c.get("/returns/1/2026-27-Q3").json()["drafts"]["GSTR3B"]["arn"].startswith("AA03")
     # idempotent: a second decision on the same approval is ignored
     assert c.post(f"/approvals/{aid}/decide", json={"decision": "APPROVE"}).json()["ignored"]
+    from sqlalchemy import select
+
+    from app.db.models import AuditLog
+    from app.db.session import SessionLocal
+
+    with SessionLocal() as s:
+        rows = s.scalars(select(AuditLog).where(AuditLog.detail["approval_id"].as_integer() == aid)).all()
+        assert [(r.actor, r.action) for r in rows] == [("owner:portal", "RETURN_SUBMIT_APPROVED"), ("system", "RETURN_SUBMITTED")]
+        rows[0].action = "edited"
+        with pytest.raises(ValueError, match="append-only"):
+            s.commit()
 
 
 def test_webhook_dedupe_and_verify(chat):

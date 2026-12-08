@@ -25,7 +25,7 @@ export default function Returns() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-brand-dark">Returns · {dash?.period_label}</h1>
+        <h1>Returns · {dash?.period_label}</h1>
         <div className="flex gap-2">
           <Button variant="outline" onClick={prepare} disabled={busy || !period} data-testid="prepare">Prepare GSTR-1 &amp; 3B</Button>
           {data?.pending_approval && <>

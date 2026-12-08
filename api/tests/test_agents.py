@@ -67,6 +67,8 @@ def test_party_resolution():
     assert intake.resolve_party("x", G1, parties)[0]["id"] == 1
     p, cands = intake.resolve_party("Sharma ji", None, parties)
     assert p is None and len(cands) == 2  # ambiguous -> ask
+    parties[0]["aliases"] = ["Sharma ji"]  # what the owner calls them settles it
+    assert intake.resolve_party("sharma ji", None, parties)[0]["id"] == 1
     assert intake.next_sale_no(["GHC/26-27/0139", "GHC/26-27/0101"]) == "GHC/26-27/0140"
 
 

@@ -92,6 +92,7 @@ def make_parties():
     for name, st in CUSTOMERS:
         parties.append({"name": name, "gstin": gstin.make(st, pan(rng.choice("CFP"), name[0])), "state_code": st,
                         "phone": phone(), "is_supplier": False, "is_customer": True})
+    next(p for p in parties if p["name"] == "Sharma Traders")["aliases"] = ["Sharma ji"]  # what the owner calls them
     return parties
 
 

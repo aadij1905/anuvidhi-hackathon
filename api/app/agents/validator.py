@@ -30,7 +30,7 @@ def _title(field: str, reading: str) -> str:
 
 def options_for(issue: Issue, inv: dict) -> list[dict]:
     fix = issue.suggested_fix or {}
-    if issue.code == "COMPOSITION_TAX_CHARGED":
+    if issue.code in ("COMPOSITION_TAX_CHARGED", "UNREGISTERED_TAX_CHARGED"):
         return [{"id": "FIX", "title": "Remove GST"}, {"id": "DISCARD", "title": "Discard bill"}]
     if issue.code == "COMPOSITION_INTERSTATE":
         return [{"id": "KEEP", "title": "Keep, flag for CA"}, {"id": "DISCARD", "title": "Discard bill"}]

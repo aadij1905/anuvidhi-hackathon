@@ -129,7 +129,10 @@
    "state_code": "03",
    "phone": "+919853524491",
    "is_supplier": false,
-   "is_customer": true
+   "is_customer": true,
+   "aliases": [
+    "Sharma ji"
+   ]
   },
   {
    "name": "Kapoor Builders",

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { API, bizId, get, inr, post } from "@/lib/api";
+import { bizId, call, get, inr, post } from "@/lib/api";
 import { Button, Card, Chip, ErrorNote, useData } from "@/components/ui";
 
 type Product = { id: number; name: string; hsn: string | null; unit: string | null; price: number | null; stock: number; low_stock: number };
@@ -12,8 +12,7 @@ const body = (p: typeof blank) => ({ name: p.name.trim(), hsn: p.hsn.trim() || n
   price: p.price === "" ? null : Number(p.price), stock: Number(p.stock || 0), low_stock: Number(p.low_stock || 0) });
 
 async function send(method: "PUT" | "DELETE", path: string, data?: unknown) {
-  const r = await fetch(API + path, { method, headers: { "Content-Type": "application/json" }, body: data ? JSON.stringify(data) : undefined });
-  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  await call(method, path, data);
 }
 
 export default function Products() {
@@ -27,7 +26,7 @@ export default function Products() {
   return (
     <div className="grid gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-brand-dark">Products &amp; stock</h1>
+        <h1>Products &amp; stock</h1>
         <p className="text-sm text-stone-600">Stock goes down when a sale is logged and up when a purchase is logged, from WhatsApp or the simulator.</p>
       </div>
       <ErrorNote error={error} />

@@ -242,6 +242,23 @@ def test_composition_rules():
     assert composition.central_tax_pct("FOOD")["pct"] == 2.5
 
 
+def test_suggested_hsn_with_one_rate_asks_to_confirm():
+    [q] = hsn_rates.check(sale(hsn_suggested=True, description="cement"), BIZ)
+    assert q.code == "HSN_SUGGESTED" and q.suggested_fix["hsn_confirmed"] and "HSN 2523" in q.message_en
+
+
+def test_unregistered_rules():
+    from app.rules import unregistered
+
+    [tax] = unregistered.check(sale(business_scheme="UNREGISTERED"), BIZ)
+    assert tax.code == "UNREGISTERED_TAX_CHARGED" and tax.severity == "BLOCK" and "32(1)" in tax.message_en
+    out = unregistered.check(sale(business_scheme="UNREGISTERED", cgst=0, sgst=0, place_of_supply="06"), BIZ)
+    assert [(i.code, i.severity) for i in out] == [("UNREGISTERED_INTERSTATE", "WARN")]
+    assert unregistered.check(sale(), BIZ) == [] and unregistered.check(sale(business_scheme="COMPOSITION"), BIZ) == []
+    codes = [i.code for i in run_all(sale(business_scheme="UNREGISTERED"), BIZ)]
+    assert "UNREGISTERED_TAX_CHARGED" in codes and "RATE_MISMATCH" not in codes
+
+
 def test_invoice_rules_rule46_and_hsn_digits():
     from app.rules import invoice_rules
 

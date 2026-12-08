@@ -20,7 +20,7 @@ export default function Notices() {
   };
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-brand-dark">Notice explainer</h1>
+      <h1>Notice explainer</h1>
       <Card>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} className="w-full rounded-lg border p-2 text-sm" data-testid="notice-text" />
         <div className="mt-2 flex flex-wrap items-center gap-2">

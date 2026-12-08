@@ -2,5 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
-body { @apply bg-stone-50 text-stone-900; }
+@layer base {
+  body { @apply bg-stone-50 text-stone-900 antialiased; font-feature-settings: "cv11", "ss01"; }
+  h1 { @apply text-2xl font-semibold tracking-tight text-stone-900; }
+  /* tables across the portal: quiet headers, room between columns */
+  table th { @apply px-3 py-2.5 text-left text-xs font-medium normal-case tracking-normal text-stone-500 first:pl-0 last:pr-0; }
+  table td { @apply px-3 first:pl-0 last:pr-0; }
+  table tbody tr { @apply align-middle; }
+}
 .num { font-variant-numeric: tabular-nums; }

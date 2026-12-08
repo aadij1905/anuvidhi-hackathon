@@ -11,6 +11,7 @@ from app import asr, cache, config, llm
 from app.agents import supplier_chaser
 from app.channels import whatsapp
 from app.main import app
+from tests.conftest import login_and_reset
 
 
 @pytest.fixture
@@ -130,11 +131,15 @@ def test_nudges_go_to_test_phone(monkeypatch):
 
 def test_stranger_on_whatsapp_gets_ack_not_owner_flow():
     with TestClient(app) as c:
-        c.post("/demo/reset")
+        login_and_reset(c)
         msg = {"from": "919000000009", "id": "wamid.stranger", "type": "text", "text": {"body": "Sharma ji ko cement bheja"}}
         c.post("/webhooks/whatsapp", json={"entry": [{"changes": [{"value": {"messages": [msg]}}]}]})
-        out = [r for r in c.get("/simulator/outbound").json() if r["direction"] == "OUT"]
-        assert len(out) == 1 and out[0]["to_phone"] == "+919000000009" and out[0]["meta"]["kind"] == "stranger_ack"
-        assert c.get("/approvals").json() == []
+        from app.db.models import Approval, MessageLog
+        from app.db.session import SessionLocal
+
+        with SessionLocal() as s:
+            out = [r for r in s.query(MessageLog).all() if r.direction == "OUT"]
+            assert len(out) == 1 and out[0].to_phone == "+919000000009" and out[0].meta["kind"] == "stranger_ack"
+            assert s.query(Approval).count() == 0
         s = c.get("/setup/status").json()
         assert s["ready"]["offline_demo"] and "whatsapp" in s and "sk-" not in json.dumps(s)
