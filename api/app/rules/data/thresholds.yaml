@@ -1,26 +1,27 @@
-# Checked 2026-12-09 against data/legal: e-way 50,000 and validity 200/20 km match CGST Rule 138(1) and 138(10)
-# (as amended by 94/2020-CT). Everything else is NOT in data/legal yet: Punjab intra-state limit (state notification),
-# late fees/caps (19/2021-CT, 20/2021-CT; Section 47's statutory ₹100/day is waived down by these), interest rate
-# (13/2017-CT under Section 50), due dates (QRMP notifications), time bar (Section 39(11), Finance Act 2023). VERIFY THOSE.
+# Every value below was checked on 2026-12-09 against the official text in data/legal/ (see INDEX.md section 8).
+# Amounts are CGST + SGST together; each notification states the CGST half.
 eway:
-  inter_state_threshold: 50000          # Rule 138: consignment value above which an e-way bill is needed
-  intra_state_threshold:                # per-state overrides (state code -> INR); missing state = inter_state_threshold
-    "03": 100000                        # Punjab intra-state (editable)
-  km_per_day_regular: 200               # 1 day per 200 km or part thereof
-  km_per_day_odc: 20
+  inter_state_threshold: 50000          # CGST Rule 138(1), current CBIC text: "consignment value exceeding fifty thousand rupees"
+  intra_state_threshold: {}             # per-state overrides (state code -> INR), only with an official state notification in data/legal.
+                                        # Punjab's ₹1 lakh (PA/ETC/2018/175, 13-09-2018) was valid for one year only and no
+                                        # current official text was found, so Punjab uses Rule 138's ₹50,000 (never under-warns).
+  km_per_day_regular: 200               # Rule 138(10) table, 200 km per day (94/2020-CT, w.e.f. 01-01-2021)
+  km_per_day_odc: 20                    # Rule 138(10) table, over-dimensional cargo
 late_fee:
-  per_day_normal: 50                    # CGST 25 + SGST 25
-  per_day_nil: 20
-  cap_normal: 2000                      # configurable cap per return (small taxpayer slab)
-  cap_nil: 500
+  per_day_normal: 50                    # ₹25 CGST/day: 76/2018-CT (GSTR-3B) and 4/2018-CT (GSTR-1), waiving Section 47's ₹100
+  per_day_nil: 20                       # ₹10 CGST/day for nil returns, same notifications
+  cap_normal: 2000                      # ₹1,000 CGST cap, turnover up to ₹1.5 crore: 19/2021-CT (3B), 20/2021-CT (GSTR-1)
+  cap_nil: 500                          # ₹250 CGST cap for nil tax / nil outward supplies, same notifications
+  # ponytail: one cap for all shops; ₹1.5-5 crore turnover is ₹5,000 (2,500 CGST) and above ₹5 crore Section 47's ₹10,000
 interest:
-  rate_pct_pa: 18                       # simple interest on net cash tax paid late
+  rate_pct_pa: 18                       # 13/2017-CT S.No. 1 (Section 50(1)); 51/2020-CT only changed Feb-Apr 2020.
+                                        # Section 50(1) proviso: charged on the part paid in cash
 deadlines:
-  iff_day: 13                           # IFF for M1/M2, 13th of next month
-  gstr1_quarterly_day: 13               # GSTR-1 for the quarter, 13th of month after quarter
-  pmt06_day: 25                         # PMT-06 for M1/M2, 25th of next month
-  gstr3b_qrmp_day:                      # GSTR-3B (QRMP) day of month after quarter, by state group
+  iff_day: 13                           # Rule 59(2): IFF from the 1st till the 13th of the next month
+  gstr1_quarterly_day: 13               # 83/2020-CT proviso (01/2025-CT only extended Oct-Dec 2024 to 15 Jan 2025)
+  pmt06_day: 25                         # Rule 61(3): PMT-06 by the 25th for months 1 and 2 of the quarter
+  gstr3b_qrmp_day:                      # Rule 61(1)(ii) table: 22nd or 24th of the month after the quarter, by state
     default: 24
-    "22": ["22", "23", "24", "25", "26", "27", "29", "30", "31", "32", "33", "34", "35", "36", "37"]  # states filing on the 22nd; Punjab (03) files on the 24th
-  time_bar_years: 3                     # returns cannot be filed after 3 years from due date
-  ims_cutoff_day: 13                    # IMS actions must be taken before the 14th (2B generation)
+    "22": ["22", "23", "24", "25", "26", "27", "29", "30", "31", "32", "33", "34", "35", "36", "37"]  # Rule 61 S.No. 1 states; Punjab (03) is S.No. 2, the 24th
+  time_bar_years: 3                     # Section 39(11), inserted by Finance Act 2023, in force 01-10-2023 (28/2023-CT)
+  ims_cutoff_day: 13                    # Rule 60(8): GSTR-2B comes out a day after the IFF/GSTR-1 due date, so act by the 13th

@@ -155,7 +155,8 @@ def test_duplicates():
 
 # ---------- e-way ----------
 def test_eway():
-    assert eway.required(60000, True, "03") and not eway.required(60000, False, "03")
+    assert eway.required(60000, True, "03") and eway.required(60000, False, "03")  # no current Punjab ₹1 lakh notification
+    assert not eway.required(50000, False, "03")  # Rule 138(1): "exceeding" fifty thousand
     assert eway.threshold(False, "27") == 50000
     assert eway.validity_days(200) == 1 and eway.validity_days(201) == 2 and eway.validity_days(0) == 1
     assert eway.validity_days(25, odc=True) == 2

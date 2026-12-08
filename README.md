@@ -133,7 +133,7 @@ Also try `/notices` (dated RAG with citations and a “check with your CA” fal
 ## Known limitations
 - **Until you run `make record`, the offline cache holds *fixture* extractions** written from ground truth, so `/eval` extraction accuracy is 100% by construction and is flagged as such. In online mode fixtures are ignored and real model output replaces them. The planted-failure catch rate and ITC precision/recall are real either way, because they test deterministic code.
 - Step 6 (smudged receipt) relies on the vision model *reporting* low confidence on the smudged total. Check the F5 row on `/eval` after recording.
-- Rates, thresholds, due dates, TDS sections and the KB summaries are best-effort and marked **VERIFY BEFORE DEMO**. Have a CA check `rates.yaml`, `thresholds.yaml`, `tds_mapper.py` and `kb/cgst_summaries.md`.
+- Goods rates, e-way limits, late fees, interest and due dates are checked against the official texts in `data/legal/` (INDEX.md sections 1 and 8), and each value cites its source. The late-fee cap uses the up-to-₹1.5-crore slab for every shop. Punjab uses Rule 138's ₹50,000 intra-state limit because no current state notification was found. TDS sections and the KB summaries are still best-effort: have a CA check `tds_mapper.py` and `kb/cgst_summaries.md`.
 - One HSN line per invoice. Multi-line bills need an `invoice_line` table.
 - Logins are store name / CA email + password (scrypt-hashed) with a 7-day signed token; there is no password reset, rate limiting or token revocation yet. Media files need a login but are not checked per business. One process-wide lock serializes graph steps.
 - Stock is counted in each product's own unit; a bill in a different unit moves the number as-is.

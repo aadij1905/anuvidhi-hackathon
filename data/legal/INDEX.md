@@ -109,6 +109,34 @@ Older threshold amendments (70/2019, 88/2020, 5/2021, 1/2022, 17/2022-CT) are li
 |---|---|---|---|
 | Bricks/tiles at 6% central tax (fly ash bricks 6815, 69010010, 69041000, 69051000); same issue has 11/2025 (petroleum ops), 12/2025 (used vehicles), 13/2025 (handicrafts) | 14/2025-CT(Rate), 17-09-2025, G.S.R. 656(E) | https://egazette.gov.in/WriteReadData/2025/266219.pdf | `goods_rates_notifications_11-14_2025_ctr_gazette.pdf` (+ `.txt`) |
 
+## 8. Thresholds, late fees, interest, due dates (added 2026-12-09)
+
+Used by `api/app/rules/data/thresholds.yaml`; each line there cites the row it comes from.
+
+| Value | Source / date | Official URL | Local file |
+|---|---|---|---|
+| E-way bill above ₹50,000; validity 200 km/day (20 km ODC) | CGST Rule 138(1), 138(10), current text (200 km per 94/2020-CT) | https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter16/rule138_v1.00.html | `cgst_rules_rule138_cbic_active.html` (+ `.txt`) |
+| IFF from the 1st to the 13th | CGST Rule 59(2), current text | https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter8/rule59_v1.00.html | `cgst_rules_rule59_cbic_active.html` (+ `.txt`) |
+| GSTR-2B a day after the IFF/GSTR-1 due date | CGST Rule 60(8), current text | https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter8/rule60_v1.00.html | `cgst_rules_rule60_cbic_active.html` (+ `.txt`) |
+| QRMP GSTR-3B on the 22nd/24th by state; PMT-06 by the 25th | CGST Rule 61(1)(ii) table, 61(3), current text | https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter8/rule61_v1.00.html | `cgst_rules_rule61_cbic_active.html` (+ `.txt`) |
+| GSTR-1 by the 11th, quarterly filers by the 13th | **83/2020-Central Tax**, 10-11-2020 | https://gstcouncil.gov.in/sites/default/files/2024-05/notfctn-83-central-tax-english-2020.pdf | `gstr1_due_date_notification_83_2020_ct.pdf` (+ `.txt`) |
+| One-off: Oct-Dec 2024 GSTR-1 extended to 15-01-2025 (no change to the 13th) | **01/2025-Central Tax**, 10-01-2025 | https://gstcouncil.gov.in/sites/default/files/2025-01/01-2025-ct-eng.pdf | `gstr1_due_date_amendment_01_2025_ct.pdf` (+ `.txt`) |
+| Late fee: statutory ₹100/day, max ₹5,000 (CGST) | CGST Act Section 47, current text | https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter9/section47_v1.00.html | `cgst_act_section47_cbic_active.html` (+ `.txt`) |
+| GSTR-3B late fee waived above ₹25/day (₹10 nil) CGST | **76/2018-Central Tax**, 31-12-2018 | https://gstcouncil.gov.in/sites/default/files/2024-05/notfctn-76-central-tax-english-2018.pdf | `latefee_gstr3b_principal_76_2018_ct.pdf` (+ `.txt`) |
+| GSTR-3B caps from June 2021: ₹250 nil, ₹1,000 up to ₹1.5 cr, ₹2,500 up to ₹5 cr (CGST) | **19/2021-Central Tax**, 01-06-2021 | https://cbic-gst.gov.in/pdf/central-tax/notfctn-19-central-tax-english-2021.pdf | `latefee_gstr3b_notification_19_2021_ct.pdf` (+ `.txt`) |
+| GSTR-1 late fee waived above ₹25/day (₹10 nil) CGST | **4/2018-Central Tax**, 23-01-2018 | https://gstcouncil.gov.in/sites/default/files/2024-05/notification-4-2018-central_tax-english.pdf | `latefee_gstr1_principal_4_2018_ct.pdf` (+ `.txt`) |
+| GSTR-1 caps from June 2021: same three amounts | **20/2021-Central Tax**, 01-06-2021 | https://cbic-gst.gov.in/pdf/central-tax/notfctn-20-central-tax-english-2021.pdf | `latefee_gstr1_notification_20_2021_ct.pdf` (+ `.txt`) |
+| Interest 18% (Section 50(1)), 24% (50(3)) | **13/2017-Central Tax**, 28-06-2017 | https://gstcouncil.gov.in/sites/default/files/2024-04/notfctn-13-central-tax-english.pdf | `interest_notification_13_2017_ct.pdf` (+ `.txt`) |
+| COVID-period reduced interest, Feb-Apr 2020 only | **51/2020-Central Tax**, 24-06-2020 | https://gstcouncil.gov.in/sites/default/files/2024-05/notfctn-51-central-tax-english-2020.pdf | `interest_amendment_51_2020_ct.pdf` (+ `.txt`) |
+| Interest only on the cash part (Section 50(1) proviso) | CGST Act Section 50, current text | https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter10/section50_v1.00.html | `cgst_act_section50_cbic_active.html` (+ `.txt`) |
+| No return after 3 years from its due date | CGST Act Section 39(11), in force 01-10-2023 (28/2023-CT, per CBIC footnote) | https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter9/section39_v1.00.html | `cgst_act_section39_cbic_active.html` (+ `.txt`) |
+| GSTR-1 duty (context for 83/2020) | CGST Act Section 37, current text | https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter9/section37_v1.00.html | `cgst_act_section37_cbic_active.html` (+ `.txt`) |
+
+Not verified: Punjab's intra-state e-way limit. PA/ETC/2018/175 (13-09-2018) raised it to ₹1 lakh for one year only,
+and only third-party copies were found, so the app uses Rule 138's ₹50,000 for Punjab. Later amendments to 76/2018,
+4/2018 and 83/2020 other than those listed were not searched for exhaustively; the CBIC footnotes on the current rule
+and section texts are the cross-check. Not downloaded: 28/2023-CT itself (its date comes from the CBIC footnote).
+
 ## How the app uses these
 
 - `tools/parse_rate_schedules.py` parses the English schedules of 9/2025 and 10/2025 (column positions from `pdftotext -layout`).
