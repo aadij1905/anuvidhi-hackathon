@@ -1,0 +1,14 @@
+**/._*
+**/.DS_Store
+**/__pycache__
+**/node_modules
+**/.next
+**/.next-e2e
+.git
+.env
+.venv
+api/.venv
+data/runtime
+web
+pitch
+demo_backup.mp4

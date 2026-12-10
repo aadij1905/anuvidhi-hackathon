@@ -1,0 +1,41 @@
+# Render Blueprint: API + Postgres. The web app goes on Vercel (SETUP.md Part 9).
+# Render dashboard → New → Blueprint → pick this repo. Fill the `sync: false` values when asked.
+services:
+  - type: web
+    name: anuviddhi-api
+    runtime: docker
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    plan: free  # ponytail: free plan sleeps after 15 min idle and has no disk (uploaded media lost on restart); Starter + disk at /runtime for real users
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: {name: anuviddhi-db, property: connectionString}
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false  # https://<your-app>.vercel.app
+      - key: DEMO_MODE
+        value: offline  # replay recorded AI output; set online + keys below for live AI
+      - key: DEMO_TODAY
+        value: "2026-11-25"
+      - key: ENABLE_SCHEDULER
+        value: "0"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: LLM_TEXT_PROVIDER
+        sync: false  # lyzr to run text steps on Lyzr (Part 7)
+      - key: LYZR_API_KEY
+        sync: false
+      - key: LYZR_AGENT_ID
+        sync: false
+      - key: LYZR_AGENTS
+        sync: false
+
+databases:
+  - name: anuviddhi-db
+    plan: free  # expires after 30 days on Render's free plan
+    databaseName: anuviddhi
+    user: anuviddhi

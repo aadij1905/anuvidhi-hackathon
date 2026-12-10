@@ -10,8 +10,9 @@ From a fresh laptop to a live demo where the shop owner sends bill photos and vo
 | 4. Record + evaluate | Real accuracy numbers, offline replay of real AI output | 20 min | A few dollars |
 | 5. WhatsApp | The bot on your real phone | 60 min | Free (Meta test number) |
 | 6. Supplier reminders | Reminders reach a teammate's phone | 15 min + Meta review | Free |
-| 7. Lyzr (optional) | Text-only AI steps run on your Lyzr credits | 15 min | Lyzr credits |
+| 7. Lyzr agents | Each text-only AI step runs on its own Lyzr agent | 30 min | Lyzr credits |
 | 8. Demo day | Checklist and fallback plan | n/a | n/a |
+| 9. Deploy | Public URL: API + DB on Render, web on Vercel | 30 min | Free tier |
 
 ---
 
@@ -227,29 +228,92 @@ The CA portal and simulator still show the full bilingual text. WhatsApp deliver
 
 ---
 
-## Part 7: Lyzr credits (optional)
+## Part 7: Lyzr agents (hackathon sponsor)
 
-Lyzr's agent API is text in, text out, so it can run the **text-only** steps:
-- understanding a typed message
-- turning a voice-note transcript into invoice fields
-- explaining notices
+**What runs where.** Anuviddhi has four text-only AI steps. Each can run on its own Lyzr agent:
 
-Bill photos and PDFs stay on Claude, because Lyzr's API doesn't document image input.
+| Step (`task`) | What it does | Called from |
+|---|---|---|
+| `route` | Decides what a WhatsApp message wants (bill, return, e-way, notice, question…) | `api/app/graph/build.py` |
+| `extract_voice` | Turns a Hinglish voice-note transcript into invoice fields | `api/app/agents/intake.py` |
+| `classify_hsn` | Guesses the HSN code from an item description | `api/app/agents/intake.py` |
+| `notice` | Explains a GST notice using the passages our own dated search found | `api/app/agents/notice_explainer.py` |
 
-1. Go to https://studio.lyzr.ai and sign in. Your $120 of credits applies there; 1 credit = $1.
-2. **Create Agent.** Name it `anuviddhi-text`. For the model, pick a fast one (e.g. a Claude Haiku or GPT-4o mini option). For instructions, use: "You are a precise data-extraction assistant. Always reply with exactly one JSON object and nothing else." Leave tools, knowledge base and memory off, then save.
-3. Copy the **Agent ID** from the agent page, and an **API key** from your account / API keys page.
-4. In `.env`:
-   ```
-   LLM_TEXT_PROVIDER=lyzr
-   LYZR_API_KEY=...
-   LYZR_AGENT_ID=...
-   ```
-5. Restart the API, then run `make record VENV=~/.venvs/anuviddhi` again so the voice and text steps are recorded from Lyzr. Check `/eval`: voice accuracy should stay ≥ 90%. If it drops, switch the agent to a stronger model.
+**What stays off Lyzr, on purpose:**
+- **Bill photos and PDFs** stay on Claude (`LLM_PROVIDER`), because Lyzr's chat API doesn't document image input.
+- **Tax rates, math, thresholds and late fees** stay in `api/app/rules/`. The AI only extracts and explains.
+- **The approval step and its pause/resume** stay in LangGraph.
+
+The pitch line: *"Lyzr agents handle language, a deterministic engine handles tax law, and a human approves every action."*
+
+### Step 1: Account and API key
+1. Sign in at https://studio.lyzr.ai.
+2. Open **Account → API Keys** and create a key. Copy it now.
+3. Check your credits under billing. Lyzr's docs describe two pricing models:
+   - per run (about $0.06 per single-agent run, plus model tokens at cost)
+   - per token (1 credit = $1)
+
+   Either way, Lyzr-hosted models draw from your credits. If you connect your own model key under **Connections → Models**, the token cost moves to that key.
+
+### Step 2: Create the four agents
+For each row below: **Agents → New Agent**, fill the fields, test in the **Playground**, then **Deploy** (visibility: Private).
+
+Use these fields for **every** agent:
+- **Model:** a fast, cheap one (GPT-4o mini or Claude Haiku). Only `extract_voice` may need a stronger model; check the eval in Step 5.
+- **Instructions (shared):** "Reply with exactly one JSON object that matches the JSON Schema given in the user's message. No prose, no markdown fences. Use "" for unknown text fields. Never invent GSTINs, amounts or rates: leave them empty if they aren't in the input."
+- **Features:** all off: no Memory, no Knowledge Base, no Tools, no Structured Output. Our code sends the JSON Schema in each message, validates the reply and retries once with the error.
+
+| Name | Role | Goal |
+|---|---|---|
+| `anuviddhi-router` | Message router for a GST assistant on WhatsApp | Classify one shop-owner message into one intent |
+| `anuviddhi-voice-intake` | Invoice data-entry clerk for Indian shops | Turn a Hinglish voice-note transcript into invoice fields |
+| `anuviddhi-hsn` | HSN classification assistant | Suggest the most likely HSN code for an item description |
+| `anuviddhi-notice` | GST notice explainer for small business owners | Explain a notice in plain Hinglish, citing only the passages given |
+
+**Test in the Playground:** paste this message: `Return JSON {"intent": "..."} for: "Sharma ji ko 40 bori cement bheja"`. Pass = the reply is bare JSON, with no prose and no code fences.
+
+### Step 3: Copy the Agent IDs
+Open each agent → **Deploy → Agent API**. The cURL example there contains `"agent_id": "..."`. Copy that value.
+
+### Step 4: Point Anuviddhi at the agents
+In `.env` (or in your Render environment variables when deployed):
+```
+LLM_TEXT_PROVIDER=lyzr
+LYZR_API_KEY=<key from step 1>
+LYZR_AGENT_ID=<router agent id>          # default for any step not listed below
+LYZR_AGENTS=route=<router id>,extract_voice=<voice id>,classify_hsn=<hsn id>,notice=<notice id>
+```
+Using one agent for everything also works: set only `LYZR_AGENT_ID`.
+
+Restart the API.
 
 ✅ **Check:** `make doctor` shows `"text_llm": {"provider": "lyzr", "ok": true}`.
 
-Confirm on Lyzr's pricing page that hosted-model usage comes out of credits without your own provider key. Their docs imply it but don't say so outright.
+### Step 5: Record and measure
+1. Record real Lyzr output into the cache by running the eval online:
+   ```bash
+   make record VENV=$HOME/.venvs/anuviddhi
+   ```
+2. Open http://localhost:3000/eval. Voice accuracy should stay ≥ 90%, and F1–F6 should still be caught. If voice accuracy drops, switch `anuviddhi-voice-intake` to a stronger model and record again.
+3. Commit `data/llm_cache.json`. Offline demos now replay Lyzr's real answers.
+
+✅ **Check:** the graph trace on an approval (CA portal → Approvals) shows `llm_call` events with `provider: lyzr` and `model: lyzr:<agent id>`. You can show this live to the judges.
+
+### Step 6 (optional, Studio-only): a manager agent for the pitch
+Lyzr creates a manager agent when you add sub-agents under **Build → Managerial Agent → + Agent**.
+1. Create `anuviddhi-manager`.
+2. Add the four agents above as sub-agents. For each one, write a **Managerial Context** such as "Use anuviddhi-voice-intake when the message is a transcript of a sale or purchase".
+3. Keep the manager without a Knowledge Base or tools; Lyzr recommends this.
+
+This is good for a live Playground demo. **Don't wire it into the app.** Our LangGraph router already does this job deterministically, and its approval pauses must stay in LangGraph.
+
+### Troubleshooting
+| Symptom | Fix |
+|---|---|
+| `Lyzr reply did not match schema` | The agent added prose or code fences. Tighten its Instructions, or use a stronger model. |
+| 401 / 403 | Wrong `LYZR_API_KEY`, or the agent isn't deployed. |
+| 422 | `agent_id` empty: `LYZR_AGENT_ID` isn't set. |
+| Slow replies | Pick a faster model on the agent. Calls time out after 90 s. |
 
 ---
 
@@ -273,6 +337,43 @@ Confirm on Lyzr's pricing page that hosted-model usage comes out of credits with
 - Phone mirrored to the projector (QuickTime → New Movie Recording → choose the iPhone; or scrcpy for Android). The laptop shows the CA portal.
 - Go through the 7 steps (README "Demo script").
 - **If Wi-Fi or Meta fails:** switch to http://localhost:3000/simulator and set `DEMO_MODE=offline`. Recorded answers replay the same output with no internet. The simulator uses exactly the same backend.
+
+---
+
+## Part 9: Deploy (Render + Vercel)
+
+The API and Postgres run on Render, from `render.yaml`. The web app runs on Vercel. All of it is free for a demo.
+
+### API on Render
+1. Push the repo to GitHub.
+2. Render → **New → Blueprint** → pick the repo. Render reads `render.yaml` and creates `anuviddhi-api` (Docker) and `anuviddhi-db` (Postgres).
+3. When asked, fill in:
+   - `CORS_ORIGINS`: leave it empty for now (set it in step 6)
+   - `ANTHROPIC_API_KEY` and `SARVAM_API_KEY`: only for live AI
+   - the Lyzr values from Part 7
+4. Wait for the deploy, then open `https://<api>.onrender.com/health`.
+5. Seed the database once:
+   ```bash
+   make seed API=https://<api>.onrender.com
+   ```
+   On a fresh database the first reset needs no login.
+
+### Web on Vercel
+6. Vercel → **Add New → Project** → import the repo.
+   - Set **Root Directory** to `web`.
+   - Add the environment variable `NEXT_PUBLIC_API_URL=https://<api>.onrender.com`.
+   - Deploy.
+7. Back on Render, set `CORS_ORIGINS=https://<project>.vercel.app` on `anuviddhi-api`. It redeploys by itself.
+
+✅ **Check:** log in at `https://<project>.vercel.app` as Gupta Hardware & Cement / gupta123, then open `/simulator`.
+
+**Notes**
+- **`NEXT_PUBLIC_API_URL` is baked in at build time.** After changing it, redeploy on Vercel.
+- **The free API sleeps after 15 minutes idle,** and the first request then takes about 50 s. Open `/health` a minute before you present.
+- **The free plan has no disk,** so uploaded media is lost when the API restarts. For real users, use the Starter plan plus a disk mounted at `/runtime`.
+- **Render's free Postgres expires after 30 days.** Upgrade it, or point `DATABASE_URL` at Neon (any `postgres://` URL works).
+- **WhatsApp:** set the Meta callback URL to `https://<api>.onrender.com/webhooks/whatsapp`. ngrok is no longer needed.
+- **Docker locally:** `make up` still works. The API image now builds from the repo root, so it includes `data/` with no volume mount.
 
 ---
 

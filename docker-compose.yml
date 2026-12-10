@@ -13,7 +13,7 @@ services:
       retries: 20
 
   api:
-    build: ./api
+    build: {context: ., dockerfile: api/Dockerfile}
     env_file: [{path: .env, required: false}]
     environment:
       DATABASE_URL: postgresql+psycopg://anuviddhi:anuviddhi@postgres:5432/anuviddhi

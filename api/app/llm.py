@@ -78,7 +78,7 @@ def _lyzr(schema, prompt, media, media_type, model):
     err = None
     for _ in range(2):
         r = httpx.post(config.LYZR_URL, timeout=90, headers={"x-api-key": config.LYZR_API_KEY},
-                       json={"user_id": config.LYZR_USER_ID, "agent_id": config.LYZR_AGENT_ID,
+                       json={"user_id": config.LYZR_USER_ID, "agent_id": model.removeprefix("lyzr:"),
                              "session_id": f"anuviddhi-{uuid.uuid4().hex}",
                              "message": msg if err is None else f"{msg}\n\nYour last reply was invalid: {err}"})
         r.raise_for_status()
@@ -98,7 +98,7 @@ def structured(task: str, schema: type[T], prompt: str, media: bytes | None = No
     (bill bytes, transcript, message), not the instruction prompt, so recordings survive prompt edits.
     Bills (media) go to LLM_PROVIDER, which must do vision; text-only steps go to LLM_TEXT_PROVIDER."""
     provider = config.LLM_PROVIDER if media else config.LLM_TEXT_PROVIDER
-    model = {"gemini": config.GEMINI_MODEL, "lyzr": f"lyzr:{config.LYZR_AGENT_ID}"}.get(
+    model = {"gemini": config.GEMINI_MODEL, "lyzr": f"lyzr:{config.LYZR_AGENTS.get(task, config.LYZR_AGENT_ID)}"}.get(
         provider, config.LLM_FAST_MODEL if fast else config.LLM_MODEL)
 
     def call():

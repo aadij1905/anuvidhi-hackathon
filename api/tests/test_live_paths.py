@@ -84,6 +84,10 @@ def test_lyzr_text_provider_parses_and_retries(tmp_cache, monkeypatch):
     body = sent[0]["json"]
     assert body["agent_id"] == "agent-1" and "JSON Schema" in body["message"] and sent[0]["headers"]["x-api-key"] is not None
     assert "invalid" in sent[1]["json"]["message"]
+    monkeypatch.setattr(config, "LYZR_AGENTS", {"notice": "agent-notice"})  # per-step agent wins over the default
+    replies = iter([FakeResp({"response": "{\"intent\": \"QUERY\"}"})])
+    llm.structured("notice", Mini, "explain", key_text="notice q")
+    assert sent[-1]["json"]["agent_id"] == "agent-notice"
     with pytest.raises(ValueError):
         llm._lyzr(Mini, "p", b"img", "image/png", "m")  # bills never go to the text-only provider
 

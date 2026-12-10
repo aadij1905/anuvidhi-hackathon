@@ -1,5 +1,6 @@
 """Settings from env. Plain os.environ: nothing here needs validation beyond defaults."""
 import os
+import re
 from datetime import date
 from pathlib import Path
 
@@ -25,12 +26,16 @@ SEED_DIR = DATA_DIR / "seed"
 CACHE_PATH = Path(os.getenv("LLM_CACHE_PATH", DATA_DIR / "llm_cache.json"))
 
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{RUNTIME_DIR / 'anuviddhi.db'}")
+# Hosts (Render, Neon, Railway) hand out postgres:// or postgresql://; we use the psycopg 3 driver
+DATABASE_URL = re.sub(r"^postgres(ql)?://", "postgresql+psycopg://", DATABASE_URL)
 DEMO_MODE = os.getenv("DEMO_MODE", "offline")  # offline = replay cache only; online = call providers + record
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "anthropic")  # anthropic | gemini (bill photos/PDFs need vision)
 LLM_TEXT_PROVIDER = os.getenv("LLM_TEXT_PROVIDER", LLM_PROVIDER)  # anthropic | gemini | lyzr (text-only steps)
 LYZR_API_KEY = os.getenv("LYZR_API_KEY", "")
-LYZR_AGENT_ID = os.getenv("LYZR_AGENT_ID", "")
+LYZR_AGENT_ID = os.getenv("LYZR_AGENT_ID", "")  # default agent for every text step
+# Optional per-step agents, e.g. "route=abc,extract_voice=def,classify_hsn=ghi,notice=jkl"; missing steps use LYZR_AGENT_ID
+LYZR_AGENTS = dict(x.split("=", 1) for x in os.getenv("LYZR_AGENTS", "").replace(" ", "").split(",") if "=" in x)
 LYZR_USER_ID = os.getenv("LYZR_USER_ID", "anuviddhi@demo")
 LYZR_URL = os.getenv("LYZR_URL", "https://agent-prod.studio.lyzr.ai/v3/inference/chat/")
 LLM_MODEL = os.getenv("LLM_MODEL", "claude-opus-5-5")
